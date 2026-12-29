@@ -1,11 +1,11 @@
-package-lock.json
-
 # Logs
 logs
 *.log
+*.pfx
 
 # OSX
 .DS_Store
+_*.*
 
 # Runtime data
 pids
@@ -26,16 +26,22 @@ coverage
 
 # Dependency directory
 # https://www.npmjs.org/doc/misc/npm-faq.html#should-i-check-my-node_modules-folder-into-git
-#node_modules
+node_modules
 
 # Compiled binary addons (http://nodejs.org/api/addons.html)
 build/Release
 
-# App packaged
-dist
-build
-release
+# App packaged (anchored so vendored sources with build/ dirs are not ignored)
+/dist
+/build
+/release
+
+# Native build output inside vendored packages
+/vendor/*/build/
+/vendor/*/native/
 
 #Webstorm directory
 .idea
 .vscode
+
+/_*

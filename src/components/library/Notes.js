@@ -1,34 +1,36 @@
-import React, {Component} from 'react';
-import {bindActionCreators} from 'redux';
-import {connect} from 'react-redux';
+import React, { Component } from "react";
+import { bindActionCreators } from "redux";
+import { connect } from "react-redux";
+import process from "process";
 
-import {FormattedMessage} from 'react-intl';
-import ReactListOrigin from 'react-list';
+import { FormattedMessage } from "react-intl";
+import ReactListOrigin from "react-list";
+
 const ReactList = ReactUtils.createParentTracker(ReactListOrigin);
 
-import Tooltip from 'rc-tooltip';
-import NewPageIcon from '../icons/library/NewPageIcon.svg';
+import Tooltip from "rc-tooltip";
+import NewPageIcon from "../icons/library/NewPageIcon.svg";
 
-import * as actions from '../../actions/library';
-import {openWizard} from '../../actions/modals';
+import * as actions from "../../actions/library";
+import { openWizard } from "../../actions/modals";
 
-import Menu from './notes/Menu';
-import Section from './notes/Section';
+import Menu from "./notes/Menu";
+import Section from "./notes/Section";
 
-import * as WizardTypes from '../../constants/WizardTypes';
-import * as WizardSteps from '../../constants/WizardSteps';
+import * as WizardTypes from "../../constants/WizardTypes";
+import * as WizardSteps from "../../constants/WizardSteps";
 
-import CancelIcon from '../icons/CancelIcon.svg';
+import CancelIcon from "../icons/CancelIcon.svg";
 
-import utils from '../../../scripts/utils';
+import utils from "../../../scripts/utils";
 
-import ReactUtils from '../../globals/ReactUtils';
+import ReactUtils from "../../globals/ReactUtils";
 
 const arrow = {
 	left: 37,
 	up: 38,
 	right: 39,
-	down: 40
+	down: 40,
 };
 
 const SELECTOR_DEFAULT = {
@@ -36,14 +38,14 @@ const SELECTOR_DEFAULT = {
 	left: 0,
 	top: 0,
 	width: 0,
-	height: 0
+	height: 0,
 };
 
 const KB_SELECTOR_DEFAULT = {
 	firstSectionIDX: 0,
 	firstSectionItemIDX: 0,
 	lastSectionIDX: 0,
-	lastSectionItemIDX: 0
+	lastSectionItemIDX: 0,
 };
 
 class Notes extends Component {
@@ -53,13 +55,21 @@ class Notes extends Component {
 		this.selector = SELECTOR_DEFAULT;
 		this.kbSelector = KB_SELECTOR_DEFAULT;
 
-		Object.defineProperty(this, "handleScroll", { value: utils.debounce(() => ((this.isLibraryEmpty() || !this.refs.list) ? null : this.refs.list.forceUpdate()), 500) });
+		Object.defineProperty(this, "handleScroll", {
+			value: utils.debounce(
+				() =>
+					this.isLibraryEmpty() || !this.refs.list
+						? null
+						: this.refs.list.forceUpdate(),
+				500
+			),
+		});
 
 		this.init();
 
 		this.state = {
-			contentOffsetTop: 0
-		}
+			contentOffsetTop: 0,
+		};
 	}
 
 	init() {
@@ -83,16 +93,24 @@ class Notes extends Component {
 	openTutorial(e) {
 		e.preventDefault();
 
-		if (DeviceManager.device)
-			this.props.openWizard(WizardTypes.TUTORIAL);
+		if (DeviceManager.device) this.props.openWizard(WizardTypes.TUTORIAL);
 		else
-			this.props.openWizard(WizardTypes.SETUP_DEVICE, WizardSteps.SETUP_DEVICE);
+			this.props.openWizard(
+				WizardTypes.SETUP_DEVICE,
+				WizardSteps.SETUP_DEVICE
+			);
 	}
 
 	handleKeyDown(e) {
-		if (this.props.searchWindowVisible || DeviceManager.context == DeviceManager.Context.SETUP || this.props.modal || ContentManager.sections.length == 0) return;
+		if (
+			this.props.searchWindowVisible ||
+			DeviceManager.context == DeviceManager.Context.SETUP ||
+			this.props.modal ||
+			ContentManager.sections.length == 0
+		)
+			return;
 
-		let ctrl = (process.platform == "darwin") ? e.metaKey : e.ctrlKey;
+		let ctrl = process.platform == "darwin" ? e.metaKey : e.ctrlKey;
 		if (ctrl) this.ctrl = true;
 
 		// ctrl + A
@@ -110,41 +128,63 @@ class Notes extends Component {
 			let kbSelector = this.kbSelector;
 
 			if (kbSelector == KB_SELECTOR_DEFAULT) {
-				let beginSection = ContentManager.sections.filter(section => section.includes(ContentManager.selected.first)).first;
-				let endSection = ContentManager.sections.filter(section => section.includes(ContentManager.selected.last)).first;
+				let beginSection = ContentManager.sections.filter((section) =>
+					section.includes(ContentManager.selected.first)
+				).first;
+				let endSection = ContentManager.sections.filter((section) =>
+					section.includes(ContentManager.selected.last)
+				).first;
 
 				kbSelector = {
-					firstSectionIDX: ContentManager.sections.indexOf(beginSection),
-					firstSectionItemIDX: beginSection.indexOf(beginSection.filter(item => ContentManager.selected.includes(item)).first),
+					firstSectionIDX:
+						ContentManager.sections.indexOf(beginSection),
+					firstSectionItemIDX: beginSection.indexOf(
+						beginSection.filter((item) =>
+							ContentManager.selected.includes(item)
+						).first
+					),
 					lastSectionIDX: ContentManager.sections.indexOf(endSection),
-					lastSectionItemIDX: endSection.indexOf(endSection.filter(item => ContentManager.selected.includes(item)).last)
+					lastSectionItemIDX: endSection.indexOf(
+						endSection.filter((item) =>
+							ContentManager.selected.includes(item)
+						).last
+					),
 				};
 			}
 
 			switch (e.keyCode) {
 				case arrow.up:
 				case arrow.down:
-					let nextSectionIDX = kbSelector.lastSectionIDX + (e.keyCode == arrow.up ? -1 : 1);
+					let nextSectionIDX =
+						kbSelector.lastSectionIDX +
+						(e.keyCode == arrow.up ? -1 : 1);
 					nextSection = ContentManager.sections[nextSectionIDX];
 
-					if (nextSection)
-						nextNote = nextSection.first;
+					if (nextSection) nextNote = nextSection.first;
 
 					break;
 				case arrow.left:
 				case arrow.right:
-					nextSection = ContentManager.sections[kbSelector.lastSectionIDX];
+					nextSection =
+						ContentManager.sections[kbSelector.lastSectionIDX];
 
-					let nextSectionItemIDX = kbSelector.lastSectionItemIDX + (e.keyCode == arrow.left ? -1 : 1);
+					let nextSectionItemIDX =
+						kbSelector.lastSectionItemIDX +
+						(e.keyCode == arrow.left ? -1 : 1);
 					nextNote = nextSection[nextSectionItemIDX];
 
 					if (!nextNote) {
 						if (e.keyCode == arrow.left) {
-							nextSection = ContentManager.sections[kbSelector.lastSectionIDX - 1];
+							nextSection =
+								ContentManager.sections[
+									kbSelector.lastSectionIDX - 1
+								];
 							if (nextSection) nextNote = nextSection.last;
-						}
-						else {
-							nextSection = ContentManager.sections[kbSelector.lastSectionIDX + 1];
+						} else {
+							nextSection =
+								ContentManager.sections[
+									kbSelector.lastSectionIDX + 1
+								];
 							if (nextSection) nextNote = nextSection.first;
 						}
 					}
@@ -155,8 +195,10 @@ class Notes extends Component {
 			if (nextNote) {
 				let noteIDs = [];
 
-				let nextSectionIDX = ContentManager.sections.indexOf(nextSection);
-				let nextSectionItemIDX = ContentManager.sections[nextSectionIDX].indexOf(nextNote);
+				let nextSectionIDX =
+					ContentManager.sections.indexOf(nextSection);
+				let nextSectionItemIDX =
+					ContentManager.sections[nextSectionIDX].indexOf(nextNote);
 
 				if (ctrl) {
 					let firstSectionIDX;
@@ -164,41 +206,68 @@ class Notes extends Component {
 					let firstSectionItemIDX;
 					let lastSectionItemIDX;
 
-					firstSectionIDX = Math.min(kbSelector.firstSectionIDX, nextSectionIDX)
-					lastSectionIDX = Math.max(kbSelector.firstSectionIDX, nextSectionIDX)
+					firstSectionIDX = Math.min(
+						kbSelector.firstSectionIDX,
+						nextSectionIDX
+					);
+					lastSectionIDX = Math.max(
+						kbSelector.firstSectionIDX,
+						nextSectionIDX
+					);
 
 					if (kbSelector.firstSectionIDX < nextSectionIDX) {
 						firstSectionItemIDX = kbSelector.firstSectionItemIDX;
 						lastSectionItemIDX = nextSectionItemIDX;
-					}
-					else if (kbSelector.firstSectionIDX > nextSectionIDX) {
+					} else if (kbSelector.firstSectionIDX > nextSectionIDX) {
 						firstSectionItemIDX = nextSectionItemIDX;
 						lastSectionItemIDX = kbSelector.firstSectionItemIDX;
-					}
-					else {
-						firstSectionItemIDX = Math.min(kbSelector.firstSectionItemIDX, nextSectionItemIDX);
-						lastSectionItemIDX = Math.max(kbSelector.firstSectionItemIDX, nextSectionItemIDX);
+					} else {
+						firstSectionItemIDX = Math.min(
+							kbSelector.firstSectionItemIDX,
+							nextSectionItemIDX
+						);
+						lastSectionItemIDX = Math.max(
+							kbSelector.firstSectionItemIDX,
+							nextSectionItemIDX
+						);
 					}
 
 					let orderedNotes = [].concat(...ContentManager.sections);
-					let firstNote = ContentManager.sections[firstSectionIDX][firstSectionItemIDX];
-					let lastNote = ContentManager.sections[lastSectionIDX][lastSectionItemIDX];
+					let firstNote =
+						ContentManager.sections[firstSectionIDX][
+							firstSectionItemIDX
+						];
+					let lastNote =
+						ContentManager.sections[lastSectionIDX][
+							lastSectionItemIDX
+						];
 
-					for (let i = orderedNotes.indexOf(firstNote); i <= orderedNotes.indexOf(lastNote); i++)
+					for (
+						let i = orderedNotes.indexOf(firstNote);
+						i <= orderedNotes.indexOf(lastNote);
+						i++
+					)
 						noteIDs.push(orderedNotes[i]);
 
 					kbSelector.lastSectionIDX = nextSectionIDX;
 					kbSelector.lastSectionItemIDX = nextSectionItemIDX;
-				}
-				else {
-					kbSelector = {firstSectionIDX: nextSectionIDX, firstSectionItemIDX: nextSectionItemIDX, lastSectionIDX: nextSectionIDX, lastSectionItemIDX: nextSectionItemIDX};
+				} else {
+					kbSelector = {
+						firstSectionIDX: nextSectionIDX,
+						firstSectionItemIDX: nextSectionItemIDX,
+						lastSectionIDX: nextSectionIDX,
+						lastSectionItemIDX: nextSectionItemIDX,
+					};
 					noteIDs.push(nextNote);
 				}
 
 				this.kbSelector = kbSelector;
 
 				this.props.selectNotes(noteIDs);
-				this.keepNoteVisible(nextNote, e.keyCode == arrow.down || e.keyCode == arrow.right);
+				this.keepNoteVisible(
+					nextNote,
+					e.keyCode == arrow.down || e.keyCode == arrow.right
+				);
 			}
 		}
 
@@ -215,13 +284,23 @@ class Notes extends Component {
 	}
 
 	keepNoteVisible(noteID, bottom) {
-		let node = Array.from(document.querySelectorAll(".grid .item")).filter(item => (item.id == noteID)).first;
+		let node = Array.from(document.querySelectorAll(".grid .item")).filter(
+			(item) => item.id == noteID
+		).first;
 
-		if (!Module.RectTools.intersect(node.getBoundingClientRect(), this.refs.content.getBoundingClientRect())) {
+		if (
+			!Module.RectTools.intersect(
+				node.getBoundingClientRect(),
+				this.refs.content.getBoundingClientRect()
+			)
+		) {
 			if (bottom)
-				this.refs.content.scrollTop = node.offsetTop - this.refs.content.offsetHeight + node.offsetHeight + node.getMathStyle("margin-bottom");
-			else
-				this.refs.content.scrollTop = node.offsetTop;
+				this.refs.content.scrollTop =
+					node.offsetTop -
+					this.refs.content.offsetHeight +
+					node.offsetHeight +
+					node.getMathStyle("margin-bottom");
+			else this.refs.content.scrollTop = node.offsetTop;
 		}
 	}
 
@@ -229,16 +308,24 @@ class Notes extends Component {
 		if (e.keyCode == 17 || e.keyCode == 91 || e.keyCode == 93) {
 			this.ctrl = false;
 
-			this.selector = SELECTOR_DEFAULT
-			this.kbSelector = KB_SELECTOR_DEFAULT
+			this.selector = SELECTOR_DEFAULT;
+			this.kbSelector = KB_SELECTOR_DEFAULT;
 		}
 	}
 
 	beginSelect(e) {
 		if (this.ctrl) {
-			let pin = {x: e.clientX - document.querySelector(".notes").offsetLeft, y: e.clientY + this.refs.content.scrollTop};
+			let pin = {
+				x: e.clientX - document.querySelector(".notes").offsetLeft,
+				y: e.clientY + this.refs.content.scrollTop,
+			};
 
-			this.selector = {...this.selector, pin: pin, left: pin.x, top: pin.y};
+			this.selector = {
+				...this.selector,
+				pin: pin,
+				left: pin.x,
+				top: pin.y,
+			};
 			this.threshold = Date.now();
 		}
 
@@ -255,8 +342,12 @@ class Notes extends Component {
 
 		let left = this.selector.pin.x;
 		let top = this.selector.pin.y;
-		let width = e.clientX - this.selector.pin.x - document.querySelector(".notes").offsetLeft;
-		let height = e.clientY - this.selector.pin.y + this.refs.content.scrollTop;
+		let width =
+			e.clientX -
+			this.selector.pin.x -
+			document.querySelector(".notes").offsetLeft;
+		let height =
+			e.clientY - this.selector.pin.y + this.refs.content.scrollTop;
 
 		if (e.clientY > window.innerHeight * 0.85)
 			this.refs.content.scrollTop += 20;
@@ -278,33 +369,41 @@ class Notes extends Component {
 
 		this.selectItems();
 
-		this.selector = {...this.selector, left, top, width, height};
+		this.selector = { ...this.selector, left, top, width, height };
 		this.props.refreshLibrary();
 	}
 
 	selectItems() {
 		let selectedNodes = [];
 		let items = Array.from(document.querySelectorAll(".grid .item"));
-		let selectorFrame = document.querySelector(".selector").getBoundingClientRect();
+		let selectorFrame = document
+			.querySelector(".selector")
+			.getBoundingClientRect();
 
-		items.forEach(item => {
-			if (Module.RectTools.intersect(item.getBoundingClientRect(), selectorFrame))
+		items.forEach((item) => {
+			if (
+				Module.RectTools.intersect(
+					item.getBoundingClientRect(),
+					selectorFrame
+				)
+			)
 				selectedNodes.push(item);
 		});
 
 		if (selectedNodes.length > 0)
-			this.props.selectNotes(selectedNodes.map(item => item.id));
+			this.props.selectNotes(selectedNodes.map((item) => item.id));
 	}
 
 	endSelect(e) {
 		this.selector = SELECTOR_DEFAULT;
 
-		if (this.selectorMoved)
-			this.props.refreshLibrary();
+		if (this.selectorMoved) this.props.refreshLibrary();
 	}
 
 	componentDidMount() {
-		this.setState({contentOffsetTop: this.refs.content.getBoundingClientRect().top});
+		this.setState({
+			contentOffsetTop: this.refs.content.getBoundingClientRect().top,
+		});
 
 		this.refs.content.addEventListener("scroll", this.handleScroll);
 	}
@@ -312,7 +411,8 @@ class Notes extends Component {
 	componentDidUpdate(prevProps, prevState) {
 		if (prevProps.filterGroup != this.props.filterGroup && this.refs.list) {
 			if (this.refs.content.firstElementChild)
-				this.refs.content.scrollTop = this.refs.content.firstElementChild.offsetHeight;
+				this.refs.content.scrollTop =
+					this.refs.content.firstElementChild.offsetHeight;
 		}
 	}
 
@@ -328,7 +428,11 @@ class Notes extends Component {
 
 	render() {
 		return (
-			<div className={"container" + (this.props.filterTag ? " filter" : "")}>
+			<div
+				className={
+					"container" + (this.props.filterTag ? " filter" : "")
+				}
+			>
 				{this.renderHeader()}
 				{this.renderFilter()}
 				{this.renderGrid()}
@@ -337,11 +441,7 @@ class Notes extends Component {
 	}
 
 	renderHeader() {
-		return (
-			<header>
-				{this.renderMenu()}
-			</header>
-		);
+		return <header>{this.renderMenu()}</header>;
 	}
 
 	renderMenu() {
@@ -350,8 +450,22 @@ class Notes extends Component {
 				<div className="menu pull-left">
 					<ul>
 						<li>
-							<Tooltip placement={'bottom'} destroyTooltipOnHide={true} overlay={<div ><FormattedMessage id={ 'tooltip.createNote' } /></div>} align={{offset: [0, 10]}}>
-								<a className="icon" onClick={::this.props.createNote}>
+							<Tooltip
+								placement={"bottom"}
+								destroyTooltipOnHide={true}
+								overlay={
+									<div>
+										<FormattedMessage
+											id={"tooltip.createNote"}
+										/>
+									</div>
+								}
+								align={{ offset: [0, 10] }}
+							>
+								<a
+									className="icon"
+									onClick={::this.props.createNote}
+								>
 									<NewPageIcon />
 								</a>
 							</Tooltip>
@@ -371,7 +485,12 @@ class Notes extends Component {
 				<div className="tags-filter">
 					<div className="tag-filter">
 						<span>{this.props.filterTag}</span>
-						<a onClick={event => this.props.filterByTag()} className="icon button"><CancelIcon /></a>
+						<a
+							onClick={(event) => this.props.filterByTag()}
+							className="icon button"
+						>
+							<CancelIcon />
+						</a>
 					</div>
 				</div>
 			);
@@ -384,9 +503,14 @@ class Notes extends Component {
 		return (
 			<div className="flex-wrapper">
 				<div className="empty">
-					<h1><FormattedMessage id={ 'empty.library.text' } /></h1>
-					<a className="btn create-note" onClick={::this.openTutorial}>
-						<FormattedMessage id={ 'btn.create.note' } />
+					<h1>
+						<FormattedMessage id={"empty.library.text"} />
+					</h1>
+					<a
+						className="btn create-note"
+						onClick={::this.openTutorial}
+					>
+						<FormattedMessage id={"btn.create.note"} />
 					</a>
 				</div>
 			</div>
@@ -397,10 +521,24 @@ class Notes extends Component {
 		return (
 			<div className="flex-wrapper">
 				<div className="empty">
-					<h1><FormattedMessage id={ 'empty.group.text' } /></h1>
-					<div className="details"><FormattedMessage id={ 'empty.group.details' } /></div>
-					<div className="subdetails">- <FormattedMessage id={ 'empty.group.subdetails.drag.drop' } /></div>
-					<div className="subdetails">- <FormattedMessage id={ 'empty.group.subdetails.context.menu' } /></div>
+					<h1>
+						<FormattedMessage id={"empty.group.text"} />
+					</h1>
+					<div className="details">
+						<FormattedMessage id={"empty.group.details"} />
+					</div>
+					<div className="subdetails">
+						-{" "}
+						<FormattedMessage
+							id={"empty.group.subdetails.drag.drop"}
+						/>
+					</div>
+					<div className="subdetails">
+						-{" "}
+						<FormattedMessage
+							id={"empty.group.subdetails.context.menu"}
+						/>
+					</div>
 				</div>
 			</div>
 		);
@@ -410,36 +548,47 @@ class Notes extends Component {
 		return (
 			<div className="flex-wrapper">
 				<div className="empty empty-filter">
-					<h1><FormattedMessage id={ 'library.empty.tags.filter.title' } /></h1>
-					<p><FormattedMessage id={ 'library.empty.tags.filter.description' } /></p>
+					<h1>
+						<FormattedMessage
+							id={"library.empty.tags.filter.title"}
+						/>
+					</h1>
+					<p>
+						<FormattedMessage
+							id={"library.empty.tags.filter.description"}
+						/>
+					</p>
 				</div>
 			</div>
 		);
 	}
 
 	renderGrid() {
-		let style = {position: "absolute"};
+		let style = { position: "absolute" };
 
-		if (!this.selector.pin)
-			style.display = "none";
+		if (!this.selector.pin) style.display = "none";
 		else {
 			style.left = this.selector.left + "px";
-			style.top = (this.selector.top - this.state.contentOffsetTop) + "px";
+			style.top = this.selector.top - this.state.contentOffsetTop + "px";
 			style.width = this.selector.width + "px";
 			style.height = this.selector.height + "px";
 		}
 
 		return (
-			<div ref="content" className="content" onMouseDown={::this.beginSelect}>
+			<div
+				ref="content"
+				className="content"
+				onMouseDown={::this.beginSelect}
+			>
 				{(() => {
 					if (this.isLibraryEmpty()) {
 						if (this.props.filterTag)
-							return this.renderEmptyFilter()
+							return this.renderEmptyFilter();
 						else
-							return this.props.filterGroup ? this.renderEmptyGroup() : this.renderEmptyLibrary();
-					}
-					else
-						return this.renderSections();
+							return this.props.filterGroup
+								? this.renderEmptyGroup()
+								: this.renderEmptyLibrary();
+					} else return this.renderSections();
 				})()}
 
 				<div className="selector" style={style}></div>
@@ -448,31 +597,42 @@ class Notes extends Component {
 	}
 
 	renderSections() {
-		let selectedSection = ContentManager.sections.filter(section => section.includes(ContentManager.selected.first)).first;
+		let selectedSection = ContentManager.sections.filter((section) =>
+			section.includes(ContentManager.selected.first)
+		).first;
 		let initialIndex = ContentManager.sections.indexOf(selectedSection);
-		let pageSize = (initialIndex > 10) ? initialIndex+1 : 10;
+		let pageSize = initialIndex > 10 ? initialIndex + 1 : 10;
 
-		return <ReactList ref="list" itemRenderer={::this.renderSection} pageSize={pageSize} initialIndex={initialIndex} length={ContentManager.sections.length} scrollParentGetter={global.getScrollParent} />;
+		return (
+			<ReactList
+				ref="list"
+				itemRenderer={::this.renderSection}
+				pageSize={pageSize}
+				initialIndex={initialIndex}
+				length={ContentManager.sections.length}
+				scrollParentGetter={global.getScrollParent}
+			/>
+		);
 	}
 
 	renderSection(index, key) {
-		return <Section
-			key={key}
-			index={index}
-
-			lastModified={this.props.lastModified}
-			content={ContentManager.sections[index]}
-			filterGroup={this.props.filterGroup}
-			editedNotes={this.props.editedNotes}
-			rotatedNotes={this.props.rotatedNotes}
-			editNote={this.props.editNote}
-
-			getContentRef={() => this.refs.content}
-			selectNotes={(ids) => {
-				this.kbSelector = KB_SELECTOR_DEFAULT;
-				this.props.selectNotes(ids);
-			}}
-		/>;
+		return (
+			<Section
+				key={key}
+				index={index}
+				lastModified={this.props.lastModified}
+				content={ContentManager.sections[index]}
+				filterGroup={this.props.filterGroup}
+				editedNotes={this.props.editedNotes}
+				rotatedNotes={this.props.rotatedNotes}
+				editNote={this.props.editNote}
+				getContentRef={() => this.refs.content}
+				selectNotes={(ids) => {
+					this.kbSelector = KB_SELECTOR_DEFAULT;
+					this.props.selectNotes(ids);
+				}}
+			/>
+		);
 	}
 }
 
@@ -488,12 +648,14 @@ function mapStateToProps(state) {
 		filterGroup: state.LibraryReducer.filterGroup,
 		rotatedNotes: state.LibraryReducer.rotatedNotes,
 
-		lastModified: state.LibraryReducer.lastModified
+		lastModified: state.LibraryReducer.lastModified,
 	};
 }
 
 function mapDispatchToProps(dispatch) {
-	return bindActionCreators({...actions, openWizard}, dispatch);
+	return bindActionCreators({ ...actions, openWizard }, dispatch);
 }
 
-export default connect(mapStateToProps, mapDispatchToProps)(Notes);
+export default connect(mapStateToProps, mapDispatchToProps, undefined, {
+	forwardRef: true,
+})(Notes);

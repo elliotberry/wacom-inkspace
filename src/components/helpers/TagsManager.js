@@ -285,4 +285,4 @@ function mapDispatchToProps(dispatch) {
 	return bindActionCreators({...actions, filterByTag}, dispatch);
 }
 
-export default connect(mapStateToProps, mapDispatchToProps, undefined, {withRef: true})(injectIntl(TagsEditor, {withRef: true}));
+export default connect(mapStateToProps, mapDispatchToProps, undefined, {forwardRef: true})(injectIntl(TagsEditor, {withRef: true}));

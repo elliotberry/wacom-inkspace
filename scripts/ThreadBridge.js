@@ -1,11 +1,11 @@
-const uuid = require("uuid");
-const threads = require("threads");
+const { v4: uuid } = require("uuid");
+
+const threads = typeof nativeRequire == 'undefined' ? require("threads") : nativeRequire("threads");
 
 class ThreadBridge {
 	constructor(src) {
 		this.name = src.split("/").last.split(".").first.replace("Worker", "");
 		// this.sender = (new Error("")).stack.split(/\n/g)[2].split(/\\|\//g).last.split(".").first;
-
 		this.linker = {};
 		this.worker = threads.spawn(src);
 		this.worker.on("message", this.recieve.bind(this));
@@ -40,7 +40,7 @@ class ThreadBridge {
 			resolve: resolve || (() => {}),
 			reject: reject || console.error
 		};
-// console.info("[WORKER_" + this.name + "_] forward " + message.action + " // " + message.id)
+//console.info("[WORKER_" + this.name + "_] forward " + message.action + " // " + message.id)
 		this.worker.send(message);
 	}
 

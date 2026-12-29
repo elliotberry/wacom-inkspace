@@ -1,17 +1,14 @@
-import uuid from "uuid";
+import * as DeviceStatus from "../constants/DeviceStatus";
+import * as Modals from "../constants/Modals";
+import * as WizardSteps from "../constants/WizardSteps";
 
 const PromiseQueue = require("../../scripts/PromiseQueue");
 
 const DeviceInputTransformer = require("../../scripts/DeviceInputTransformer");
 const DeviceModel = require("../../scripts/DeviceModel");
-const {Note} = require("../../scripts/Note");
+const { Note } = require("../../scripts/Note");
 
 const project = require("../../project.config.js");
-
-import * as Modals from '../constants/Modals'
-import * as WizardTypes from '../constants/WizardTypes'
-import * as WizardSteps from '../constants/WizardSteps'
-import * as DeviceStatus from '../constants/DeviceStatus'
 
 let smartPadUSB;
 let smartPadBTC;
@@ -35,7 +32,7 @@ let DeviceManager = {
 	UPDATE_DEVICE_RETRY_TIMEOUT: 2000,
 	CHECK_CONNECTED_INTERVAL: 5000,
 	SEARCHING_TIMEOUT: 30000,
-	BLE_CONNECTED_TIMEOUT: 5 * 60 * 1000 * (debug?0:1),
+	BLE_CONNECTED_TIMEOUT: 5 * 60 * 1000 * (debug ? 0 : 1),
 	KEEP_ALIVE_TIMEOUT: 10000,
 	RECONNECT_TIMEOUT: 10000,
 	DOWNLOAD_INTERVAL: 15000,
@@ -47,13 +44,10 @@ let DeviceManager = {
 			set: (value) => {
 				if (global.mainMenuManager) mainMenuManager.refresh();
 
-				if (value && value != "REMOVE")
-					device = value;
+				if (value && value != "REMOVE") device = value;
 				else {
-					if (value == "REMOVE")
-						device = null;
-					else
-						delete device[device.protocol];
+					if (value == "REMOVE") device = null;
+					else delete device[device.protocol];
 
 					// DBManager.remove(DBManager.entities.DEVICE);
 
@@ -70,89 +64,128 @@ let DeviceManager = {
 			},
 			get: () => {
 				return device;
-			}
+			},
 		});
 
 		Object.defineProperty(this, "transportProtocol", {
 			get: () => {
-				return global.smartPad ? smartPad.transportProtocol : null ;
-			}
+				return global.smartPad ? smartPad.transportProtocol : null;
+			},
 		});
 
-		return DBManager.get(DBManager.entities.DEVICE).then(value => {
-			device = value;
+		return DBManager.get(DBManager.entities.DEVICE)
+			.then((value) => {
+				device = value;
 
-			if (device && device.firmwareVersion && typeof device.firmwareVersion.version == "string")
-				device.firmwareVersion = {version: [device.firmwareVersion.version], type: [[device.firmwareVersion.type]]};
-		}).then(() => {
-			smartPadUSB = new SmartPadUSB();
-			smartPadUSB.inputTransformer = new DeviceInputTransformer();
-			smartPadUSB.debug = project.debugDevice;
-			if (device) smartPadUSB.deviceInfo = device["USB"];
+				if (
+					device &&
+					device.firmwareVersion &&
+					typeof device.firmwareVersion.version == "string"
+				)
+					device.firmwareVersion = {
+						version: [device.firmwareVersion.version],
+						type: [[device.firmwareVersion.type]],
+					};
+			})
+			.then(() => {
+				smartPadUSB = new SmartPadUSB();
+				smartPadUSB.inputTransformer = new DeviceInputTransformer();
+				smartPadUSB.debug = project.debugDevice;
+				if (device) smartPadUSB.deviceInfo = device["USB"];
 
-			if (DeviceManager.BTCL) {
-				if (global.SmartPadSPP) {
-					this.serialPortSupport = true;
+				if (DeviceManager.BTCL) {
+					if (global.SmartPadSPP) {
+						this.serialPortSupport = true;
 
-					smartPadBTC = new SmartPadSPP(appID, ::this.resolveAuthorize);
-					smartPadBTC.inputTransformer = new DeviceInputTransformer();
-					smartPadBTC.debug = project.debugDevice;
-					if (device) smartPadBTC.deviceInfo = device["SPP"];
+						smartPadBTC = new SmartPadSPP(
+							appID,
+							::this.resolveAuthorize
+						);
+						smartPadBTC.inputTransformer =
+							new DeviceInputTransformer();
+						smartPadBTC.debug = project.debugDevice;
+						if (device) smartPadBTC.deviceInfo = device["SPP"];
+					} else if (global.SmartPadBTC) {
+						this.btcSupport = true;
+
+						smartPadBTC = new SmartPadBTC(
+							appID,
+							::this.resolveAuthorize
+						);
+						smartPadBTC.inputTransformer =
+							new DeviceInputTransformer();
+						smartPadBTC.debug = project.debugDevice;
+						if (device) smartPadBTC.deviceInfo = device["BTC"];
+					} else
+						throw new Error("SmartPad bluetooth classic not found");
 				}
-				else if (global.SmartPadBTC) {
-					this.btcSupport = true;
 
-					smartPadBTC = new SmartPadBTC(appID, ::this.resolveAuthorize);
-					smartPadBTC.inputTransformer = new DeviceInputTransformer();
-					smartPadBTC.debug = project.debugDevice;
-					if (device) smartPadBTC.deviceInfo = device["BTC"];
+				if (DeviceManager.BTLE && SmartPadBLE) {
+					smartPadBLE = new SmartPadBLE(
+						appID,
+						::this.resolveAuthorize
+					);
+					smartPadBLE.inputTransformer = new DeviceInputTransformer();
+					smartPadBLE.debug = project.debugDevice;
+					if (device) smartPadBLE.deviceInfo = device["BLE"];
 				}
-				else
-					throw new Error("SmartPad bluetooth classic not found");
-			}
 
-			if (DeviceManager.BTLE && SmartPadBLE) {
-				smartPadBLE = new SmartPadBLE(appID, ::this.resolveAuthorize);
-				smartPadBLE.inputTransformer = new DeviceInputTransformer();
-				smartPadBLE.debug = project.debugDevice;
-				if (device) smartPadBLE.deviceInfo = device["BLE"];
-			}
+				return SmartPadUSB.attachListeners(
+					(id, error) => {
+						if (debug)
+							console.log(
+								"[DEVICE_MANAGER] usb device attached:",
+								id,
+								"found:",
+								SmartPadUSB.devices.length
+							);
 
-			return SmartPadUSB.attachListeners((id, error) => {
-				if (debug) console.log("[DEVICE_MANAGER] usb device attached:", id, "found:", SmartPadUSB.devices.length);
+						if (error) {
+							if (smartPadUSB.debug) console.error(error);
+							this.addNotification(
+								"notification.malfunction.device.detected"
+							);
+						} else {
+							global.updateState({ usbConnected: true });
 
-				if (error) {
-					if (smartPadUSB.debug) console.error(error);
-					this.addNotification("notification.malfunction.device.detected");
-				}
-				else {
-					global.updateState({usbConnected: true});
-
-					if (global.smartPad) {
-						if (smartPad.isOpen()) {
-							// if (smartPad.transportProtocol == SmartPadNS.TransportProtocol.BTC && smartPad.serial == id)
-							if (smartPad.protocol == "SPP" && smartPad.serial == id) {
-								this.instantReconnect = true;
-								smartPad.close();
+							if (global.smartPad) {
+								if (smartPad.isOpen()) {
+									// if (smartPad.transportProtocol == SmartPadNS.TransportProtocol.BTC && smartPad.serial == id)
+									if (
+										smartPad.protocol == "SPP" &&
+										smartPad.serial == id
+									) {
+										this.instantReconnect = true;
+										smartPad.close();
+									}
+								} else {
+									if (this.device && this.device["USB"])
+										this.reconnect(true);
+								}
 							}
 						}
-						else {
-							if (this.device && this.device["USB"])
-								this.reconnect(true);
-						}
-					}
-				}
-			}, (id) => {
-				if (debug) console.log("[DEVICE_MANAGER] usb device detached:", id, "left:", SmartPadUSB.devices.length);
+					},
+					(id) => {
+						if (debug)
+							console.log(
+								"[DEVICE_MANAGER] usb device detached:",
+								id,
+								"left:",
+								SmartPadUSB.devices.length
+							);
 
-				if (!SmartPadUSB.devices.length)
-					global.updateState({usbConnected: false});
-			});
-		}).then(() => device);
+						if (!SmartPadUSB.devices.length)
+							global.updateState({ usbConnected: false });
+					}
+				);
+			})
+			.then(() => device);
 	},
 
 	linkUI(layoutBridge) {
-		Object.keys(layoutBridge).forEach(key => this[key] = layoutBridge[key]);
+		Object.keys(layoutBridge).forEach(
+			(key) => (this[key] = layoutBridge[key])
+		);
 
 		this.linkedWithUI = true;
 	},
@@ -164,12 +197,19 @@ let DeviceManager = {
 	configure: function (context) {
 		this.update(context);
 
-		if (!global.smartPad && this.device && context != DeviceManager.Context.SETUP) {
+		if (
+			!global.smartPad &&
+			this.device &&
+			context != DeviceManager.Context.SETUP
+		) {
 			this.type = this.device.type || "VIPER";
 
 			if (this.device.protocol == "USB" && this.device["USB"])
 				global.smartPad = smartPadUSB;
-			else if ((this.device.protocol == "BTC" && this.device["BTC"]) || (this.device.protocol == "SPP" && this.device["SPP"]))
+			else if (
+				(this.device.protocol == "BTC" && this.device["BTC"]) ||
+				(this.device.protocol == "SPP" && this.device["SPP"])
+			)
 				global.smartPad = smartPadBTC;
 			else if (this.device.protocol == "BLE" && this.device["BLE"])
 				global.smartPad = smartPadBLE;
@@ -195,7 +235,7 @@ let DeviceManager = {
 			if (smartPadBLE) this.attachEvents(smartPadBLE);
 		}
 
-		let exitSetup = (this.context == DeviceManager.Context.SETUP);
+		let exitSetup = this.context == DeviceManager.Context.SETUP;
 
 		switch (this.context) {
 			case DeviceManager.Context.SETUP:
@@ -223,7 +263,9 @@ let DeviceManager = {
 				if (smartPadBLE) this.detachLiveEvents(smartPadBLE);
 
 				if (global.smartPad && global.smartPad.isReady())
-					global.smartPad.switchToFileTransferMode().catch(console.error);
+					global.smartPad
+						.switchToFileTransferMode()
+						.catch(console.error);
 
 				break;
 		}
@@ -245,8 +287,7 @@ let DeviceManager = {
 				if (exitSetup && global.smartPad && !smartPad.isOpen(true)) {
 					let deviceInfo = this.device[smartPad.protocol];
 
-					if (deviceInfo)
-						smartPad.open(deviceInfo);
+					if (deviceInfo) smartPad.open(deviceInfo);
 				}
 
 				if (this.execDownload) {
@@ -274,15 +315,16 @@ let DeviceManager = {
 	open(protocol, deviceInfo, deviceType) {
 		if (protocol == "DEFAULT") {
 			if (global.smartPad) {
-				if (smartPad.transportProtocol == SmartPadNS.TransportProtocol.BLE) {
+				if (
+					smartPad.transportProtocol ==
+					SmartPadNS.TransportProtocol.BLE
+				) {
 					this.setDeviceStatus(DeviceStatus.SEARCHING_LOADING);
 
 					this.searchingTimeoutID = setTimeout(() => {
 						this.setDeviceStatus(DeviceStatus.DISCONNECTED);
 					}, DeviceManager.SEARCHING_TIMEOUT);
-				}
-				else
-					this.setDeviceStatus(DeviceStatus.DISCONNECTED);
+				} else this.setDeviceStatus(DeviceStatus.DISCONNECTED);
 
 				smartPad.open(this.device[smartPad.protocol]);
 			}
@@ -290,13 +332,11 @@ let DeviceManager = {
 			return;
 		}
 
-		if (deviceType)
-			this.type = deviceType;
+		if (deviceType) this.type = deviceType;
 		else if (smartPadBLE) {
 			this.openDialog(Modals.SELECT_DEVICE_TYPE);
 			return;
-		}
-		else {
+		} else {
 			protocol = "USB";
 			this.type = "VIPER";
 		}
@@ -307,15 +347,12 @@ let DeviceManager = {
 					this.smartPad = smartPadUSB;
 					this.smartPad.open();
 				});
-			}
-			else {
+			} else {
 				if (DeviceManager.BTCL)
 					this.openDialog(Modals.SELECT_CONNECTION);
-				else
-					this.openDialog(Modals.NO_SUPPORTED_DEVICE);
+				else this.openDialog(Modals.NO_SUPPORTED_DEVICE);
 			}
-		}
-		else if (protocol == "SPP") {
+		} else if (protocol == "SPP") {
 			if (deviceInfo) {
 				this.reconfigure(() => {
 					this.smartPad = smartPadBTC;
@@ -323,133 +360,150 @@ let DeviceManager = {
 				});
 
 				this.openDialog(Modals.BT_INSTRUCTIONS_WAITING);
-			}
-			else {
-				SmartPadSPP.stopScanner().then(() => {
-					return SmartPadSPP.list();
-				}).then(devices => {
-					global.updateState({sppConnected: true});
-				}).catch(() => {
-					clearInterval(this.checkConnID);
+			} else {
+				SmartPadSPP.stopScanner()
+					.then(() => {
+						return SmartPadSPP.list();
+					})
+					.then((devices) => {
+						global.updateState({ sppConnected: true });
+					})
+					.catch(() => {
+						clearInterval(this.checkConnID);
 
-					this.checkConnID = setTimeout(() => {
-						if (debug) console.log("[DEVICE_MANAGER] check SPP connected");
-						DeviceManager.open("SPP", null, "VIPER");
-					}, DeviceManager.CHECK_CONNECTED_INTERVAL);
-				});
+						this.checkConnID = setTimeout(() => {
+							if (debug)
+								console.log(
+									"[DEVICE_MANAGER] check SPP connected"
+								);
+							DeviceManager.open("SPP", null, "VIPER");
+						}, DeviceManager.CHECK_CONNECTED_INTERVAL);
+					});
 			}
-		}
-		else if (protocol == "BT") {
-			if (deviceInfo)
-				this.smartPad.open(deviceInfo);
+		} else if (protocol == "BT") {
+			if (deviceInfo) this.smartPad.open(deviceInfo);
 			else {
 				clearInterval(this.checkConnID);
 
 				this.reconfigure(() => {
-					this.smartPad = (this.type == "VIPER") ? smartPadBTC : smartPadBLE;
+					this.smartPad =
+						this.type == "VIPER" ? smartPadBTC : smartPadBLE;
 					this.smartPad.open();
 				});
 			}
-		}
-		else
-			throw new Error("Unknown protocol detected:", protocol);
+		} else throw new Error("Unknown protocol detected:", protocol);
 	},
 
-	clearDeviceConnectedCheck: function() {
+	clearDeviceConnectedCheck: function () {
 		clearInterval(this.checkConnID);
 	},
 
-	isOpen: function(waiting) {
+	isOpen: function (waiting) {
 		return global.smartPad && smartPad.isOpen(waiting);
 	},
 
-	setName: function(name) {
+	setName: function (name) {
 		this.onDeviceReady = () => {
 			delete this.onDeviceReady;
 			return this.rename(name.trim()).catch(SmartPadUSB.logError);
 		};
 
-		if (smartPad.isOpen() && (smartPad.state == SmartPadNS.State.READY || !this.downloading))
+		if (
+			smartPad.isOpen() &&
+			(smartPad.state == SmartPadNS.State.READY || !this.downloading)
+		)
 			this.onDeviceReady().catch(SmartPadUSB.logError);
 	},
 
-	rename: function(name) {
+	rename: function (name) {
 		return new Promise((resolve, reject) => {
-			if (name == this.device.name)
-				resolve();
+			if (name == this.device.name) resolve();
 			else {
-				smartPad.switchToReadyMode().then(() => {
-					return smartPad.setDeviceName(name);
-				}).then(() => {
-					this.device.name = name;
-					DBManager.edit(DBManager.entities.DEVICE, {name: name});
+				smartPad
+					.switchToReadyMode()
+					.then(() => {
+						return smartPad.setDeviceName(name);
+					})
+					.then(() => {
+						this.device.name = name;
+						DBManager.edit(DBManager.entities.DEVICE, {
+							name: name,
+						});
 
-					this.setDevice(this.device);
+						this.setDevice(this.device);
 
-					if (this.context == DeviceManager.Context.SETUP)
-						return Promise.resolve();
-					else
-						return smartPad.switchToFileTransferMode();
-				}).catch(reject);
+						if (this.context == DeviceManager.Context.SETUP)
+							return Promise.resolve();
+						else return smartPad.switchToFileTransferMode();
+					})
+					.catch(reject);
 			}
 		});
 	},
 
-	close: function() {
+	close: function () {
 		return new Promise((resolve, reject) => {
 			if (global.smartPad) {
 				if (smartPad.isOpen()) {
-					if (smartPad instanceof SmartPadUSB && smartPad.state == SmartPadNS.State.REAL_TIME) {
+					if (
+						smartPad instanceof SmartPadUSB &&
+						smartPad.state == SmartPadNS.State.REAL_TIME
+					) {
 						if (smartPad.isReady()) {
-							smartPad.switchToReadyMode().then(() => {
-								resolve(true);
-								smartPad.close(true);
-							}).catch(reject);
-						}
-						else
-							reject("smartPad is busy, waiting...");
-					}
-					else {
+							smartPad
+								.switchToReadyMode()
+								.then(() => {
+									resolve(true);
+									smartPad.close(true);
+								})
+								.catch(reject);
+						} else reject("smartPad is busy, waiting...");
+					} else {
 						resolve(true);
 						smartPad.close(true);
 					}
-				}
-				else if (this.serialPortSupport)
+				} else if (this.serialPortSupport)
 					SmartPadSPP.stopScanner().then(resolve).catch(reject);
-				else
-					resolve(false);
-			}
-			else
-				resolve(false);
+				else resolve(false);
+			} else resolve(false);
 		});
 	},
 
-	triggerLiveMode: function() {
+	triggerLiveMode: function () {
 		if (!global.smartPad) {
 			this.addNotification("notification.device.noFound");
 			return;
-		}
-		else if (this.downloading) {
-			this.addNotification("notification.no.live.mode.while.note.transfer");
+		} else if (this.downloading) {
+			this.addNotification(
+				"notification.no.live.mode.while.note.transfer"
+			);
 			return;
 		}
 
 		if (smartPad.isReady()) {
-			smartPad.switchToRealTimeMode().then(() => {
-				this.keepAlive();
+			smartPad
+				.switchToRealTimeMode()
+				.then(() => {
+					this.keepAlive();
 
-				this.closeDialog();
-				global.redirect("/live");
-			}).catch(reason => {
-				console.error(reason);
-				this.addNotification("notification.trigger.live.mode.failed");
-			});
-		}
-		else {
+					this.closeDialog();
+					global.redirect("/live");
+				})
+				.catch((reason) => {
+					console.error(reason);
+					this.addNotification(
+						"notification.trigger.live.mode.failed"
+					);
+				});
+		} else {
 			this.execLiveMode = true;
 			UIManager.updateAppContext("LIVE_MODE_ATTEMPT");
 
-			this.openDialog("LiveMode" + ((smartPad.protocol == "SPP")?"BTC":smartPad.protocol) + "Waiting");
+			this.openDialog(
+				"LiveMode" +
+					(smartPad.protocol == "SPP" ? "BTC" : smartPad.protocol) +
+					"Waiting"
+			);
 
 			return;
 		}
@@ -459,16 +513,13 @@ let DeviceManager = {
 		this.completeReconfigure = (timeout) => {
 			delete this.completeReconfigure;
 
-			if (timeout)
-				setTimeout(callback, 250);
-			else
-				callback();
+			if (timeout) setTimeout(callback, 250);
+			else callback();
 		};
 
 		if (global.smartPad && global.smartPad.isOpen(true))
 			smartPad.close(true);
-		else
-			this.completeReconfigure();
+		else this.completeReconfigure();
 	},
 
 	getDeviceModel() {
@@ -485,43 +536,61 @@ let DeviceManager = {
 		if (smartPadBTC) smartPadBTC.orientation = orientation;
 		if (smartPadBLE) smartPadBLE.orientation = orientation;
 
-		if (this.device)
-			this.device.orientation = orientation;
+		if (this.device) this.device.orientation = orientation;
 
 		if (edit) {
 			this.setDevice(this.device);
 
 			UAManager.hardware("Set Orientation", orientation);
-			DBManager.edit(DBManager.entities.DEVICE, {orientation: orientation});
+			DBManager.edit(DBManager.entities.DEVICE, {
+				orientation: orientation,
+			});
 		}
 	},
 
 	reconnect: function (instant) {
 		delete this.instantReconnect;
 
-		if (!global.smartPad || !this.device || (!this.device["USB"] && !this.device["BTC"]) || smartPad.transportProtocol == SmartPadNS.TransportProtocol.BLE)
+		if (
+			!global.smartPad ||
+			!this.device ||
+			(!this.device["USB"] && !this.device["BTC"]) ||
+			smartPad.transportProtocol == SmartPadNS.TransportProtocol.BLE
+		)
 			return;
 
-		if (smartPad.isOpen() || this.discardReconnect)
-			return;
+		if (smartPad.isOpen() || this.discardReconnect) return;
 
 		if (this.context == DeviceManager.Context.SETUP || this.forgetDevice) {
 			clearTimeout(this.reconnectTimeoutID);
-			this.reconnectTimeoutID = setTimeout(() => this.reconnect(), DeviceManager.RECONNECT_TIMEOUT);
+			this.reconnectTimeoutID = setTimeout(
+				() => this.reconnect(),
+				DeviceManager.RECONNECT_TIMEOUT
+			);
 
 			return;
 		}
 
 		if (debug && !instant)
-			console.log("[DEVICE_MANAGER] attempt to reconnect", this.context.name);
+			console.log(
+				"[DEVICE_MANAGER] attempt to reconnect",
+				this.context.name
+			);
 
 		let lookup = (smartPad) => {
 			return new Promise((resolve, reject) => {
 				if (smartPad && smartPad.deviceInfo) {
-					if (debug) console.info("[DEVICE_MANAGER]", "lookup:", smartPad.protocol);
+					if (debug)
+						console.info(
+							"[DEVICE_MANAGER]",
+							"lookup:",
+							smartPad.protocol
+						);
 
 					if (smartPad instanceof SmartPadUSB) {
-						if (SmartPadUSB.devices.includes(smartPad.deviceInfo.id))
+						if (
+							SmartPadUSB.devices.includes(smartPad.deviceInfo.id)
+						)
 							resolve();
 						else {
 							let error;
@@ -531,20 +600,27 @@ let DeviceManager = {
 
 							reject(error);
 						}
-					}
-					else if (this.serialPortSupport && smartPad instanceof SmartPadSPP)
-						SmartPadSPP.list(smartPad.deviceInfo).then(devices => resolve(smartPad.deviceInfo)).catch(reject);
+					} else if (
+						this.serialPortSupport &&
+						smartPad instanceof SmartPadSPP
+					)
+						SmartPadSPP.list(smartPad.deviceInfo)
+							.then((devices) => resolve(smartPad.deviceInfo))
+							.catch(reject);
 					else {
-						SmartPadBTC.list(false).then(devices => {
-							if (devices.map(device => device.id).includes(smartPad.deviceInfo.id))
-								resolve();
-							else
-								reject();
-						}).catch(reject);
+						SmartPadBTC.list(false)
+							.then((devices) => {
+								if (
+									devices
+										.map((device) => device.id)
+										.includes(smartPad.deviceInfo.id)
+								)
+									resolve();
+								else reject();
+							})
+							.catch(reject);
 					}
-				}
-				else
-					reject();
+				} else reject();
 			});
 		};
 
@@ -552,48 +628,66 @@ let DeviceManager = {
 			let smartPad = smartPads.shift();
 
 			if (smartPad) {
-				lookup(smartPad).then(deviceInfo => {
-					if (debug) console.info("[DEVICE_MANAGER]", smartPad.protocol, "found ...");
-					resolveLookup(smartPad, deviceInfo);
-				}).catch((reason) => {
-					if (reason) console.warn(reason);
-					protocolsLookup(smartPads);
-				});
-			}
-			else
-				this.reconnect();
+				lookup(smartPad)
+					.then((deviceInfo) => {
+						if (debug)
+							console.info(
+								"[DEVICE_MANAGER]",
+								smartPad.protocol,
+								"found ..."
+							);
+						resolveLookup(smartPad, deviceInfo);
+					})
+					.catch((reason) => {
+						if (reason) console.warn(reason);
+						protocolsLookup(smartPads);
+					});
+			} else this.reconnect();
 		};
 
 		let resolveLookup = (smartPad, deviceInfo) => {
-			deviceInfo = Object.assign({}, deviceInfo || smartPad.deviceInfo, {reconnect: true});
+			deviceInfo = Object.assign({}, deviceInfo || smartPad.deviceInfo, {
+				reconnect: true,
+			});
 
 			global.smartPad = smartPad;
 
-			if (this.serialPortSupport && smartPad.transportProtocol == SmartPadNS.TransportProtocol.USB)
-				SmartPadSPP.stopScanner().then(() => smartPad.open(deviceInfo)).catch(console.error);
-			else
-				smartPad.open(deviceInfo);
+			if (
+				this.serialPortSupport &&
+				smartPad.transportProtocol == SmartPadNS.TransportProtocol.USB
+			)
+				SmartPadSPP.stopScanner()
+					.then(() => smartPad.open(deviceInfo))
+					.catch(console.error);
+			else smartPad.open(deviceInfo);
 		};
 
 		clearTimeout(this.reconnectTimeoutID);
 
-		if (instant)
-			protocolsLookup([smartPadUSB, smartPadBTC]);
+		if (instant) protocolsLookup([smartPadUSB, smartPadBTC]);
 		else
-			this.reconnectTimeoutID = setTimeout(() => this.reconnect(true), DeviceManager.RECONNECT_TIMEOUT);
+			this.reconnectTimeoutID = setTimeout(
+				() => this.reconnect(true),
+				DeviceManager.RECONNECT_TIMEOUT
+			);
 	},
 
 	initContextEvents: function () {
 		this.liveStatusUpdate = (event) => {
-			if (event.status == SmartPadNS.Status.CLOSED || event.status == SmartPadNS.Status.DISCONNECTED) {
+			if (
+				event.status == SmartPadNS.Status.CLOSED ||
+				event.status == SmartPadNS.Status.DISCONNECTED
+			) {
 				WILL.abort();
 
-				if (this.liveDeviceClosed)
-					this.liveDeviceClosed();
+				if (this.liveDeviceClosed) this.liveDeviceClosed();
 			}
-		}
+		};
 
-		setInterval(DeviceManager.download.bind(DeviceManager), DeviceManager.DOWNLOAD_INTERVAL);
+		setInterval(
+			DeviceManager.download.bind(DeviceManager),
+			DeviceManager.DOWNLOAD_INTERVAL
+		);
 	},
 
 	attachEvents: function (smartPad) {
@@ -604,13 +698,19 @@ let DeviceManager = {
 				case SmartPadNS.Status.READY:
 					if (this.context == DeviceManager.Context.SETUP) {
 						global.smartPad = event.smartPad;
-						UAManager.hardware("Pair Device", smartPad.protocol + " Pairing successful (" + this.type + ")");
+						UAManager.hardware(
+							"Pair Device",
+							smartPad.protocol +
+								" Pairing successful (" +
+								this.type +
+								")"
+						);
 					}
 
 					if (!this.device || this.device.type != smartPad.type)
-						AuthenticationManager.createAsset(smartPad);
+						//AuthenticationManager.createAsset(smartPad);
 
-					clearTimeout(this.searchingTimeoutID);
+						clearTimeout(this.searchingTimeoutID);
 					clearTimeout(this.bleConnectedTimeoutID);
 
 					this.setDeviceStatus(DeviceStatus.CONNECTED_NOT_CHARGING);
@@ -625,27 +725,29 @@ let DeviceManager = {
 
 						clearTimeout(this.bleConnectedTimeoutID);
 						this.setDeviceStatus(DeviceStatus.DISCONNECTED);
-					}
-					else {
-						if (smartPad.transportProtocol == SmartPadNS.TransportProtocol.BLE) {
+					} else {
+						if (
+							smartPad.transportProtocol ==
+							SmartPadNS.TransportProtocol.BLE
+						) {
 							this.bleConnectedTimeoutID = setTimeout(() => {
 								this.setDeviceStatus(DeviceStatus.DISCONNECTED);
 							}, DeviceManager.BLE_CONNECTED_TIMEOUT);
-						}
-						else
-							this.setDeviceStatus(DeviceStatus.DISCONNECTED);
+						} else this.setDeviceStatus(DeviceStatus.DISCONNECTED);
 					}
 
 					if (this.context == DeviceManager.Context.SETUP) {
 						if (this.completeReconfigure)
 							this.completeReconfigure(true);
-						else if (!event.ignore && global.getState("wizardStep") != WizardSteps.SETUP_DEVICE) {
+						else if (
+							!event.ignore &&
+							global.getState("wizardStep") !=
+								WizardSteps.SETUP_DEVICE
+						) {
 							if (smartPad.protocol == "SPP") this.closeDialog();
 							this.openDialog(Modals.CONNECTION_LOST);
 						}
-					}
-					else
-						this.reconnect(this.instantReconnect);
+					} else this.reconnect(this.instantReconnect);
 
 					break;
 				case SmartPadNS.Status.CLOSED:
@@ -654,8 +756,7 @@ let DeviceManager = {
 						return;
 					}
 
-					if (this.downloading)
-						this.completeDownload();
+					if (this.downloading) this.completeDownload();
 
 					delete this.onDeviceReady;
 
@@ -667,8 +768,7 @@ let DeviceManager = {
 						if (debug)
 							console.log("[DEVICE_MANAGER] found", devices);
 
-						if (devices.ignore)
-							return;
+						if (devices.ignore) return;
 
 						// devices = devices.concat(devices: [
 						// 	{name: "Bamboo Smartpad 1", address: "9c-34-67-es-0U-71"},
@@ -679,9 +779,8 @@ let DeviceManager = {
 						if (devices.length == 0) {
 							if (smartPad.protocol == "SPP") this.closeDialog();
 							this.openDialog(Modals.NO_SUPPORTED_DEVICE);
-						}
-						else if (devices.length > 1) {
-							global.updateState({devices});
+						} else if (devices.length > 1) {
+							global.updateState({ devices });
 
 							if (smartPad.protocol == "SPP") this.closeDialog();
 							this.openDialog(Modals.SELECT_DEVICE);
@@ -693,21 +792,24 @@ let DeviceManager = {
 					if (this.context == DeviceManager.Context.SETUP) {
 						this.closeDialog();
 						this.moveWizardTo(WizardSteps.TAP_TO_CONFIRM);
-					}
-					else
-						this.addNotification("notification.device.restore.connection");
+					} else
+						this.addNotification(
+							"notification.device.restore.connection"
+						);
 
 					break;
 				case SmartPadNS.Status.AUTHORIZE_FAILED:
 					switch (event.authorizeFailType) {
 						case SmartPadNS.AuthorizeFailType.FOREIGN_DEVICE:
 							if (this.context == DeviceManager.Context.SETUP) {
-								if (smartPad.protocol == "SPP") this.closeDialog();
+								if (smartPad.protocol == "SPP")
+									this.closeDialog();
 								this.openDialog(Modals.CONNECTION_LOST);
-							}
-							else {
+							} else {
 								this.device = null;
-								DeviceManager.addNotification("notification.device.not.recognized");
+								DeviceManager.addNotification(
+									"notification.device.not.recognized"
+								);
 							}
 
 							break;
@@ -730,10 +832,12 @@ let DeviceManager = {
 			if (this.context == DeviceManager.Context.SETUP)
 				this.openDialog(Modals.CONNECTION_LOST);
 			else {
-				if (smartPad.transportProtocol == SmartPadNS.TransportProtocol.BLE)
+				if (
+					smartPad.transportProtocol ==
+					SmartPadNS.TransportProtocol.BLE
+				)
 					smartPad.open(device);
-				else
-					this.reconnect();
+				else this.reconnect();
 			}
 		});
 
@@ -752,12 +856,16 @@ let DeviceManager = {
 					this.addNotification("notification.newDevice.connected");
 			}
 
-			if (debug) console.warn("[DEVICE_MANAGER]", smartPad.protocol, "device not found");
+			if (debug)
+				console.warn(
+					"[DEVICE_MANAGER]",
+					smartPad.protocol,
+					"device not found"
+				);
 
 			if (this.context == DeviceManager.Context.SETUP)
 				this.openDialog(Modals.NO_SUPPORTED_DEVICE);
-			else
-				this.reconnect();
+			else this.reconnect();
 		});
 
 		smartPad.on("BatteryState", (event) => {
@@ -767,7 +875,10 @@ let DeviceManager = {
 
 	resolveAuthorize() {
 		return new Promise((resolve, reject) => {
-			if (this.context == DeviceManager.Context.SETUP || smartPad.transportProtocol == SmartPadNS.TransportProtocol.BTC)
+			if (
+				this.context == DeviceManager.Context.SETUP ||
+				smartPad.transportProtocol == SmartPadNS.TransportProtocol.BTC
+			)
 				resolve();
 			else {
 				let timeoutID;
@@ -790,11 +901,13 @@ let DeviceManager = {
 					clearTimeout(timeoutID);
 					smartPad.off("StatusUpdate", onDisconnect);
 
-					if (forget)
-						reject("FORGET_DEVICE");
+					if (forget) reject("FORGET_DEVICE");
 					else {
 						resolve(autoReconnect);
-						if (autoReconnect) this.addNotification("notification.device.restore.connection");
+						if (autoReconnect)
+							this.addNotification(
+								"notification.device.restore.connection"
+							);
 					}
 				};
 
@@ -818,44 +931,47 @@ let DeviceManager = {
 						this.closeDialog();
 
 					this.moveWizardTo(WizardSteps.SELECT_ORIENTATION);
-				}
-				else
-					this.moveWizardTo(WizardSteps.SET_NAME);
+				} else this.moveWizardTo(WizardSteps.SET_NAME);
 			}
 
-			return Promise.resolve().then(() => {
-				if (!batteryState)
-					return smartPad.getBatteryState();
-				else
-					return Promise.resolve(batteryState);
-			}).then(batteryState => {
-				this.setBatteryCharge(batteryState);
+			return Promise.resolve()
+				.then(() => {
+					if (!batteryState) return smartPad.getBatteryState();
+					else return Promise.resolve(batteryState);
+				})
+				.then((batteryState) => {
+					this.setBatteryCharge(batteryState);
 
-				if (this.onDeviceReady)
-					return this.onDeviceReady();
-				else
-					return Promise.resolve();
-			}).then(() => {
-				if (smartPad.transportProtocol == SmartPadNS.TransportProtocol.BLE) {
-					if (this.context == DeviceManager.Context.SETUP)
-						this.execDownload = true;
-					else if (this.execLiveMode) {
+					if (this.onDeviceReady) return this.onDeviceReady();
+					else return Promise.resolve();
+				})
+				.then(() => {
+					if (
+						smartPad.transportProtocol ==
+						SmartPadNS.TransportProtocol.BLE
+					) {
+						if (this.context == DeviceManager.Context.SETUP)
+							this.execDownload = true;
+						else if (this.execLiveMode) {
+							this.execLiveMode = false;
+							this.triggerLiveMode();
+						} else this.download();
+					} else if (this.execLiveMode) {
 						this.execLiveMode = false;
 						this.triggerLiveMode();
 					}
-					else
-						this.download();
-				}
-				else if (this.execLiveMode) {
-					this.execLiveMode = false;
-					this.triggerLiveMode();
-				}
-			});
+				});
 		};
 
 		this.type = smartPad.type;
 
-		if (this.device && this.device.protocol == "BLE" && this.device["BLE"] && smartPad.transportProtocol == SmartPadNS.TransportProtocol.BLE && smartPad.serial == this.device.id) {
+		if (
+			this.device &&
+			this.device.protocol == "BLE" &&
+			this.device["BLE"] &&
+			smartPad.transportProtocol == SmartPadNS.TransportProtocol.BLE &&
+			smartPad.serial == this.device.id
+		) {
 			complete().catch(smartPad.logError);
 			return;
 		}
@@ -869,29 +985,42 @@ let DeviceManager = {
 		device.serialNumber = smartPad.serial;
 		device[smartPad.protocol] = smartPad.deviceInfo;
 
-		if (smartPad.transportProtocol == SmartPadNS.TransportProtocol.BTC && !device["USB"])
-			device["USB"] = {id: smartPad.serial, type: smartPad.type};
+		if (
+			smartPad.transportProtocol == SmartPadNS.TransportProtocol.BTC &&
+			!device["USB"]
+		)
+			device["USB"] = { id: smartPad.serial, type: smartPad.type };
 
-		smartPad.switchToReadyMode().then(() => {
-			return smartPad.getDeviceName();
-		}).then(name => {
-			device.name = name;
-			return smartPad.getFirmwareVersion();
-		}).then(firmwareVersion => {
-			device.firmwareVersion = firmwareVersion;
-			return smartPad.getBatteryState();
-		}).then(batteryState => {
-			if ("orientation" in smartPad) device.orientation = smartPad.orientation;
+		smartPad
+			.switchToReadyMode()
+			.then(() => {
+				return smartPad.getDeviceName();
+			})
+			.then((name) => {
+				device.name = name;
+				return smartPad.getFirmwareVersion();
+			})
+			.then((firmwareVersion) => {
+				device.firmwareVersion = firmwareVersion;
+				return smartPad.getBatteryState();
+			})
+			.then((batteryState) => {
+				if ("orientation" in smartPad)
+					device.orientation = smartPad.orientation;
 
-			this.device = device;
+				this.device = device;
 
-			return complete(batteryState);
-		}).catch(reason => {
-			smartPad.logError(reason);
+				return complete(batteryState);
+			})
+			.catch((reason) => {
+				smartPad.logError(reason);
 
-			if (smartPad.isOpen())
-				setTimeout(() => this.updateDeviceInfo(), DeviceManager.UPDATE_DEVICE_RETRY_TIMEOUT);
-		});
+				if (smartPad.isOpen())
+					setTimeout(
+						() => this.updateDeviceInfo(),
+						DeviceManager.UPDATE_DEVICE_RETRY_TIMEOUT
+					);
+			});
 	},
 
 	navigateToBegining: function () {
@@ -899,14 +1028,24 @@ let DeviceManager = {
 
 		if (!global.smartPad || smartPad instanceof SmartPadUSB)
 			this.moveWizardTo(WizardSteps.SETUP_DEVICE);
-		else
-			this.moveWizardTo(WizardSteps.SWITCH_ON);
+		else this.moveWizardTo(WizardSteps.SWITCH_ON);
 	},
 
-	keepAlive: function() {
-		if (global.smartPad && this.serialPortSupport && smartPad instanceof SmartPadSPP) {
+	keepAlive: function () {
+		if (
+			global.smartPad &&
+			this.serialPortSupport &&
+			smartPad instanceof SmartPadSPP
+		) {
 			clearTimeout(DeviceManager.keepAliveTimeoutID);
-			DeviceManager.keepAliveTimeoutID = setTimeout(() => smartPad.getDataSessionState().then(() => DeviceManager.keepAlive()).catch(console.error), DeviceManager.KEEP_ALIVE_TIMEOUT);
+			DeviceManager.keepAliveTimeoutID = setTimeout(
+				() =>
+					smartPad
+						.getDataSessionState()
+						.then(() => DeviceManager.keepAlive())
+						.catch(console.error),
+				DeviceManager.KEEP_ALIVE_TIMEOUT
+			);
 		}
 	},
 
@@ -937,25 +1076,31 @@ let DeviceManager = {
 		smartPad.on("ResetRealtimeDataBuffer", () => {
 			WILL.abort();
 
-			if (this.liveNewPage)
-				this.liveNewPage();
+			if (this.liveNewPage) this.liveNewPage();
 		});
 
 		smartPad.on("NewLayer", () => {
 			WILL.abort();
 
-			if (this.liveNewLayer)
-				this.liveNewLayer();
+			if (this.liveNewLayer) this.liveNewLayer();
 		});
 
 		smartPad.on("StrokeStart", (event) => {
 			if (this.liveStrokeStart)
-				this.liveStrokeStart(event.timestamp, event.penType, event.penID);
+				this.liveStrokeStart(
+					event.timestamp,
+					event.penType,
+					event.penID
+				);
 		});
 
 		smartPad.on("PointReceived", (event) => {
 			if (this.livePointReceived)
-				this.livePointReceived(event.phase, event.point || event.pathPart, event.path);
+				this.livePointReceived(
+					event.phase,
+					event.point || event.pathPart,
+					event.path
+				);
 
 			this.keepAlive();
 		});
@@ -981,9 +1126,13 @@ let DeviceManager = {
 		if (!global.smartPad) return;
 		if (!smartPad.isReady() || this.downloading) return;
 		if (smartPad.state == SmartPadNS.State.REAL_TIME) return;
-		if (!this.context || this.context == DeviceManager.Context.SETUP) return;
+		if (!this.context || this.context == DeviceManager.Context.SETUP)
+			return;
 
-		smartPad.switchToFileTransferMode().then(() => this.startDownload()).catch(smartPad.logError);
+		smartPad
+			.switchToFileTransferMode()
+			.then(() => this.startDownload())
+			.catch(smartPad.logError);
 	},
 
 	startDownload() {
@@ -998,87 +1147,119 @@ let DeviceManager = {
 				size: smartPad.size,
 				orientation: smartPad.orientation,
 				locale: LocalesManager.defaultNoteLocale,
-				rawLayers: file.layers
+				rawLayers: file.layers,
 			});
 
 			console.log(`[DOWNLOAD] exporting ${note.id} started`);
 
-			DBManager.editNote(note, {deviceType: this.type}, () => {
+			DBManager.editNote(note, { deviceType: this.type }, () => {
 				console.log(`[DOWNLOAD] exporting ${note.id} completed`);
 				callback();
 			});
 		};
 
 		let next = () => {
-			smartPad.getOldestFileInfo().then((fileInfo) => {
-				if (debug) console.log("[DOWNLOAD] File Info - created:", new Date(fileInfo.timestamp), "size:", fileInfo.size);
-				file = Object.clone(fileInfo);
-				return smartPad.getOldestFile();
-			}).then((layers) => {
-				file.layers = layers;
+			smartPad
+				.getOldestFileInfo()
+				.then((fileInfo) => {
+					if (debug)
+						console.log(
+							"[DOWNLOAD] File Info - created:",
+							new Date(fileInfo.timestamp),
+							"size:",
+							fileInfo.size
+						);
+					file = Object.clone(fileInfo);
+					return smartPad.getOldestFile();
+				})
+				.then((layers) => {
+					file.layers = layers;
 
-				count--;
+					count--;
 
-				if (file.layers.length > 0) {
-					processNote(file, () => {
-						smartPad.deleteOldestFile().then(() => {
-							this.updateDownloadProgress();
+					if (file.layers.length > 0) {
+						processNote(file, () => {
+							smartPad
+								.deleteOldestFile()
+								.then(() => {
+									this.updateDownloadProgress();
 
-							if (count > 0)
-								next();
-							else
-								this.completeDownload();
-						}).catch(reason => {
+									if (count > 0) next();
+									else this.completeDownload();
+								})
+								.catch((reason) => {
+									this.cancelDownloadProgress();
+									this.completeDownload(
+										this.downloading - count
+									);
+								});
+						});
+					} else {
+						smartPad
+							.deleteOldestFile()
+							.then(() => {
+								this.updateDownloadProgress();
+								if (count > 0) next();
+							})
+							.catch((reason) => {
+								this.cancelDownloadProgress();
+								this.completeDownload(this.downloading - count);
+							});
+					}
+				})
+				.catch((reason) => {
+					smartPad.logError(reason);
+
+					smartPad
+						.deleteOldestFile()
+						.then(() => {
+							this.cancelDownloadProgress();
+							delete this.downloading;
+
+							this.download();
+						})
+						.catch((reason) => {
 							this.cancelDownloadProgress();
 							this.completeDownload(this.downloading - count);
 						});
-					});
-				}
-				else {
-					smartPad.deleteOldestFile().then(() => {
-						this.updateDownloadProgress();
-						if (count > 0) next();
-					}).catch(reason => {
-						this.cancelDownloadProgress();
-						this.completeDownload(this.downloading - count);
-					});
-				}
-			}).catch(reason => {
-				smartPad.logError(reason);
-
-				smartPad.deleteOldestFile().then(() => {
-					this.cancelDownloadProgress();
-					delete this.downloading;
-
-					this.download();
-				}).catch(reason => {
-					this.cancelDownloadProgress();
-					this.completeDownload(this.downloading - count);
 				});
-			});
 		};
 
-		smartPad.getFilesCount().then((filesCount) => {
-			count = filesCount;
+		smartPad
+			.getFilesCount()
+			.then((filesCount) => {
+				count = filesCount;
 
-			this.downloading = count;
+				this.downloading = count;
 
-			if (count > 0) {
-				if (debug) console.log("[DOWNLOAD]", count + " notes found. Downloading...");
+				if (count > 0) {
+					if (debug)
+						console.log(
+							"[DOWNLOAD]",
+							count + " notes found. Downloading..."
+						);
 
-				this.updateDownloadProgress(count)
-				next();
-			}
-			else
-				this.completeDownload();
-		}).catch(smartPad.logError);
+					this.updateDownloadProgress(count);
+					next();
+				} else this.completeDownload();
+			})
+			.catch(smartPad.logError);
 	},
 
 	completeDownload(downloaded) {
 		if (this.downloading > 0) {
-			if (debug) console.log("[DOWNLOAD] complete", this.downloading, downloaded);
+			if (debug)
+				console.log(
+					"[DOWNLOAD] complete",
+					this.downloading,
+					downloaded
+				);
 
-			UAManager.hardware("Transfer Device Content", "Content Imported", downloaded || this.downloading);
+			UAManager.hardware(
+				"Transfer Device Content",
+				"Content Imported",
+				downloaded || this.downloading
+			);
 
 			delete this.downloading;
 
@@ -1088,9 +1269,14 @@ let DeviceManager = {
 
 		if (smartPad.transportProtocol == SmartPadNS.TransportProtocol.BLE)
 			smartPad.close();
-	}
-}
+	},
+};
 
-Function.prototype.createEnum.call(DeviceManager, "Context", ["SETUP", "LIBRARY", "CREATION", "LIVE"]);
+Function.prototype.createEnum.call(DeviceManager, "Context", [
+	"SETUP",
+	"LIBRARY",
+	"CREATION",
+	"LIVE",
+]);
 
 export default DeviceManager;

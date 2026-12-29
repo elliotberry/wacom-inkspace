@@ -55,4 +55,4 @@ function mapDispatchToProps(dispatch) {
 	return bindActionCreators({}, dispatch);
 }
 
-export default connect(mapStateToProps, mapDispatchToProps, undefined, {withRef: true})(injectIntl(DeviceNameForm, {withRef: true}));
+export default connect(mapStateToProps, mapDispatchToProps, undefined, {forwardRef: true})(injectIntl(DeviceNameForm, {withRef: true}));

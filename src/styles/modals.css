@@ -1,19 +1,50 @@
-.waiting-loader {display: inline-block; margin-right: 20px; vertical-align: middle;}
-.waiting-details {display: inline-block;}
+.waiting-loader {
+	display: inline-block;
+	margin-right: 20px;
+	vertical-align: middle;
+}
+.waiting-details {
+	display: inline-block;
+}
 
-.dialog-wrapper {position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.2); z-index: 1000;}
-.dialog {position: relative; min-width: 450px; max-width: 90%; max-height: 90%; color: #000; background-color: #fff; border-radius: 10px; z-index: 1001;}
+.dialog-wrapper {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	background: rgba(0, 0, 0, 0.2);
+	z-index: 1000;
+}
+.dialog {
+	position: relative;
+	min-width: 450px;
+	max-width: 90%;
+	max-height: 90%;
+	color: #000;
+	background-color: #fff;
+	border-radius: 10px;
+	z-index: 1001;
+}
 
 .modal.dialog {
 	width: 600px;
 	height: 600px;
 }
 
-.dialog .waiting-loader {margin-right: 5px;}
-.dialog .waiting-details {font-size: 14px;}
+.dialog .waiting-loader {
+	margin-right: 5px;
+}
+.dialog .waiting-details {
+	font-size: 14px;
+}
 
 /* X button */
-.dialog .button.close {position: absolute; top: 20px; right: 25px;}
+.dialog .button.close {
+	position: absolute;
+	top: 20px;
+	right: 25px;
+}
 
 .dialog-content {
 	/*overflow: hidden;*/
@@ -44,8 +75,16 @@
 	color: #666666;
 }
 
-.dialog-content ol {font-size: 14px; padding: 0; margin: 28px 0 20px;}
-.dialog-content ol li {list-style-position: inside; list-style-type: decimal; color: #666666;}
+.dialog-content ol {
+	font-size: 14px;
+	padding: 0;
+	margin: 28px 0 20px;
+}
+.dialog-content ol li {
+	list-style-position: inside;
+	list-style-type: decimal;
+	color: #666666;
+}
 
 .dialog-content ol li a {
 	color: #00a7db;
@@ -65,17 +104,53 @@
 	max-height: 244px;
 }
 
-.dialog .navigation-dots {position: absolute; left: 0; bottom: -30px; width: 100%;}
-.dialog .navigation-dots ul {padding: 0;}
-.dialog .navigation-dots ul svg {display: block;}
+.dialog .navigation-dots {
+	position: absolute;
+	left: 0;
+	bottom: -30px;
+	width: 100%;
+}
+.dialog .navigation-dots ul {
+	padding: 0;
+}
+.dialog .navigation-dots ul svg {
+	display: block;
+}
 
-.Tutorial .modal .dialog-content svg {width: 100%; height: 100%;}
+.Tutorial .modal .dialog-content svg {
+	width: 100%;
+	height: 100%;
+}
 
-.SelectItem .dialog {width: 450px; height: 435px; max-width: 550px; min-height: 435px; padding: 40px 65px 22px 65px; box-sizing: border-box;}
-.SelectItem .dialog .dialog-content {position: relative; height: 100%; padding: 0;}
-.SelectItem .dialog .dialog-content .action-bar {position: absolute; left: 0; bottom: 22px; width: 100%; padding-top: 22px; border-top: 1px solid #dcdcdc;}
-.SelectItem .dialog .dialog-content ul {margin-top: 42px; padding: 22px 0 0 0; border-top: 1px solid #c5c5c5;}
-.SelectItem .dialog i {position: relative;}
+.SelectItem .dialog {
+	width: 450px;
+	height: 435px;
+	max-width: 550px;
+	min-height: 435px;
+	padding: 40px 65px 22px 65px;
+	box-sizing: border-box;
+}
+.SelectItem .dialog .dialog-content {
+	position: relative;
+	height: 100%;
+	padding: 0;
+}
+.SelectItem .dialog .dialog-content .action-bar {
+	position: absolute;
+	left: 0;
+	bottom: 22px;
+	width: 100%;
+	padding-top: 22px;
+	border-top: 1px solid #dcdcdc;
+}
+.SelectItem .dialog .dialog-content ul {
+	margin-top: 42px;
+	padding: 22px 0 0 0;
+	border-top: 1px solid #c5c5c5;
+}
+.SelectItem .dialog i {
+	position: relative;
+}
 
 .m-right {
 	display: none;
@@ -97,12 +172,145 @@
 	margin-bottom: 15px;
 }
 
-.SelectItem .dialog .dialog-content ul li:hover {cursor: pointer;}
-.SelectItem .dialog ul li .m-left.active {font-weight: 700;}
-.SelectItem .dialog ul li .m-right img {width: 30px; height: 30px;}
-.SelectItem .dialog .dialog-content svg {width: 30px; height: 30px;}
+.SelectItem .dialog .dialog-content ul li:hover {
+	cursor: pointer;
+}
+.SelectItem .dialog ul li .m-left.active {
+	font-weight: 700;
+}
+.SelectItem .dialog ul li .m-right img {
+	width: 30px;
+	height: 30px;
+}
+.SelectItem .dialog .dialog-content svg {
+	width: 30px;
+	height: 30px;
+}
 
-.ExportingNote .dialog h1 {text-align: center;}
+.ExportingNote .dialog h1,
+.SavingNotes .dialog h1,
+.LoadingNotes .dialog h1 {
+	text-align: center;
+}
 
-.WhatsNew .modal .dialog-content h1 {color: #00aeef;}
-.WhatsNew .modal .dialog-content .action-bar .btn {background-color: #00aeef;}
+.WhatsNew .modal .dialog-content h1 {
+	color: #424242;
+}
+
+.WhatsNew .modal .dialog-content .action-bar .btn {
+	background-color: #424242;
+	height: 32px;
+	line-height: 35px;
+	font-size: 14px;
+}
+
+.WhatsNew .modal .dialog-content p {
+	padding: 0px 50px;
+	color: #999999;
+}
+
+.dialog-content .live-mode-button {
+	font-size: 14px;
+	height: 32px;
+	line-height: 32px;
+	margin-top: 42px;
+	min-width: 106px;
+}
+
+.dialog-content .live-mode-button:nth-child(2) {
+	font-size: 14px;
+	height: 32px;
+	line-height: 32px;
+	margin-top: 42px;
+	margin-left: 20px;
+}
+
+.live-mode.dialog {
+	width: 398px;
+	height: 272px;
+	min-width: 398px;
+}
+
+.live-mode .dialog-content {
+	padding: 40px 28px 40px 40px;
+}
+
+.dialog-wrapper.color-palette {
+	background: transparent;
+}
+
+.color-palette .dialog-content {
+	padding: 0px;
+	height: 100%;
+}
+
+.color-palette .dialog-content .color-pallet-container {
+	display: flex;
+	height: 100%;
+	flex-wrap: wrap;
+}
+
+.color-palette .dialog-content .color-pallet-dot-wrapper {
+	margin: 14px;
+	height: 28px;
+	width: 28px;
+}
+
+.color-palette .dialog-content .color-pallet-dot-wrapper .color-palette-dot {
+	height: 28px;
+	width: 28px;
+	border-radius: 50%;
+	display: inline-block;
+	transition: transform 0.2s;
+}
+
+.color-palette
+	.dialog-content
+	.color-pallet-dot-wrapper
+	.color-palette-dot.selected {
+	transform: scale(1.35);
+}
+
+.color-palette
+	.dialog-content
+	.color-pallet-dot-wrapper
+	.color-palette-dot:hover {
+	transform: scale(1.35);
+}
+
+.color-palette-dot {
+	height: 34px;
+	width: 34px;
+	background-color: black;
+	border-radius: 50%;
+	display: inline-block;
+}
+
+.dialog.color-palette {
+	position: relative;
+	align-self: baseline;
+	padding: 14px 11px 7px 14px;
+	margin-top: 70px;
+	margin-right: 2px;
+	width: 168px;
+	height: 186px;
+	min-width: 168px;
+	color: #000;
+	background-color: #fff;
+	border-radius: 10px;
+	box-shadow: 0 2px 10px rgba(70, 70, 70, 1);
+	z-index: 1001;
+}
+
+.dialog.color-palette:after {
+	content: "";
+	position: absolute;
+	right: 82px;
+	top: -12px;
+	width: 0;
+	height: 0;
+	border-style: solid;
+	border-width: 0 12px 12px 12px;
+	border-color: transparent transparent #ffffff transparent;
+	z-index: 1001;
+}

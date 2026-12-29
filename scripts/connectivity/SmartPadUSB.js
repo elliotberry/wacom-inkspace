@@ -1,8 +1,6 @@
 "use strict";
 
-//require("../scripts/js.ext");
-
-const usb = require("usb");
+const usb = nativeRequire("usb");
 
 const SmartPadNS = require("./SmartPadNS");
 const GenericSmartPad = require("./GenericSmartPad");

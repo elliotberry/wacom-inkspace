@@ -16,11 +16,29 @@
 
 .btn.cancel {
 	font-size: 15px;
-	font-weight: 700;
+	font-weight: 600;
     padding: 0;
     min-width: auto;
     color: black;
     background: none;
+}
+
+.btn.cancelWithPadding {
+	font-size: 15px;
+	font-weight: 400;
+    min-width: auto;
+    color: black;
+    background: none;
+}
+
+.btn.blue {
+    background: #00B9F0;
+}
+
+.btn.white {
+    color: black;
+    background: white;
+	border: 1px solid #00B9F0;
 }
 
 .action-bar {
@@ -30,8 +48,13 @@
 	user-select: none;
 }
 
-.action-bar a {margin-left: 32px;}
+.action-bar a {margin-left: 14px;}
 .action-bar a:first-child {margin-left: 0;}
+.action-bar a:nth-child(3) {
+	margin-left: 0;
+	margin-top: 10px;
+	font-weight: 400;
+}
 
 .action-bar .pull-right a {display: inline-block;}
 

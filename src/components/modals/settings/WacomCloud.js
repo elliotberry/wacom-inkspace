@@ -1,9 +1,7 @@
-import React, {Component} from 'react';
-import {FormattedMessage} from 'react-intl';
-
-import LanguageMenu from '../../generic/LanguageMenu'
-
-import utils from '../../../../scripts/utils';
+import React, { Component } from "react";
+import { FormattedMessage } from "react-intl";
+import * as Modals from "../../../constants/Modals";
+import LanguageMenu from "../../generic/LanguageMenu";
 
 class WacomCloud extends Component {
 	constructor(props) {
@@ -12,7 +10,7 @@ class WacomCloud extends Component {
 
 	login() {
 		this.props.closeDialog();
-		AuthenticationManager.login();
+		this.props.openDialog(Modals.WACOM_ID_BENEFITS);
 	}
 
 	openAccount() {
@@ -21,7 +19,7 @@ class WacomCloud extends Component {
 	}
 
 	render() {
-		let {profile, authorized} = this.props;
+		let { profile, authorized } = this.props;
 
 		return (
 			<div className="cloud-container">
@@ -44,15 +42,28 @@ class WacomCloud extends Component {
 								*/}
 								<li>
 									<span className="cloud-left">
-										<FormattedMessage id={ 'settings.inkspace.username' }/>
+										<FormattedMessage
+											id={"settings.inkspace.username"}
+										/>
 									</span>
 									<span className="cloud-right">
-										{profile.firstName + " " + profile.lastName}
+										{profile.firstName +
+											" " +
+											profile.lastName}
 									</span>
 								</li>
 								<li className="has-select-list">
-									<span className="cloud-left"><FormattedMessage id={ 'exportAsText.language' }/></span>
-									<LanguageMenu name="default-note-language" export={true} updateDefault={true} classNames="lang-select cloud-right" />
+									<span className="cloud-left">
+										<FormattedMessage
+											id={"exportAsText.language"}
+										/>
+									</span>
+									<LanguageMenu
+										name="default-note-language"
+										export={true}
+										updateDefault={true}
+										classNames="lang-select cloud-right"
+									/>
 								</li>
 								{/*
 								<li>
@@ -72,48 +83,60 @@ class WacomCloud extends Component {
 							return (
 								<ul>
 									<li>
-										<a className="cloud-left ink-blue hide" onClick={::this.openAccount}>
-											<FormattedMessage id={ 'settings.inkspace.account' }/>
+										<a
+											className="cloud-left ink-blue hide"
+											onClick={::this.openAccount}
+										>
+											<FormattedMessage
+												id={"settings.inkspace.account"}
+											/>
 										</a>
 									</li>
 									<li>
-										<a className="cloud-left ink-blue hide" onClick={this.props.signOut}>
-											<FormattedMessage id={ 'settings.inkspace.logout' }/>
+										<a
+											className="cloud-left ink-blue hide"
+											onClick={this.props.signOut}
+										>
+											<FormattedMessage
+												id={"settings.inkspace.logout"}
+											/>
 										</a>
 									</li>
 								</ul>
 							);
-						}
-						else
-							return null;
-					}
-					else {
+						} else return null;
+					} else {
 						return (
 							<ul>
 								<li>
 									<span className="cloud-left">
-										<FormattedMessage id={'settings.inkspace.notlogged'}/>
+										<FormattedMessage
+											id={"settings.inkspace.notlogged"}
+										/>
 									</span>
 								</li>
 								{(() => {
 									if (this.props.online) {
 										return (
 											<li>
-												<a className="cloud-left ink-blue" onClick={this.login.bind(this)}>
-													<FormattedMessage id="settings.inkspace.login"/>
+												<a
+													className="cloud-left ink-blue"
+													onClick={this.login.bind(
+														this
+													)}
+												>
+													<FormattedMessage id="settings.inkspace.login" />
 												</a>
 											</li>
 										);
-									}
-									else
-										return null;
+									} else return null;
 								})()}
 							</ul>
-						)
+						);
 					}
 				})()}
 			</div>
-		)
+		);
 	}
 }
 

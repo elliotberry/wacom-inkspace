@@ -1,9 +1,6 @@
 "use strict";
 
-//require("../scripts/js.ext");
-
-// const noble = require("noble");
-const noble = require("noble-mac");
+const noble = nativeRequire("noble-mac");
 
 const SmartPadNS = require("./SmartPadNS");
 const GenericSmartPad = require("./GenericSmartPad");

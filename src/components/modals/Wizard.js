@@ -308,4 +308,4 @@ function mapDispatchToProps(dispatch) {
 	return bindActionCreators({...appActions, ...fteActions, ...modalActions}, dispatch);
 }
 
-export default connect(mapStateToProps, mapDispatchToProps)(Wizard);
+export default connect(mapStateToProps, mapDispatchToProps, undefined, {forwardRef: true})(Wizard);

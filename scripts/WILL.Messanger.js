@@ -1,4 +1,4 @@
-const uuid = require("uuid");
+const { v4: uuid } = require("uuid");
 
 function getWorker() {
 	let worker = new Worker(NativeLinker.get("ROOT") + "/scripts/workers/WILLWorker.js");

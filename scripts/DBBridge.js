@@ -1,15 +1,29 @@
-const uuid = require("uuid");
-
-const DBManager = require("./DBManager");
+const { v4: uuid } = require("uuid");
 
 class DBBridge {
+	static get entities() {
+		return {
+			SETTINGS: "settings",
+			PROFILE: "profile",
+			DEVICE: "device",
+			NOTES: "notes",
+			QUEUE: "queue"
+		};
+	}
+
 	constructor(root) {
 		this.root = root;
 
 		this.linker = {};
 
-		this.getNotePaths = DBManager.prototype.getNotePaths;
-		Object.defineProperty(this, "entities", {value: DBManager.entities});
+		Object.defineProperty(this, "entities", {value: DBBridge.entities});
+	}
+
+	getNotePaths(id) {
+		let notes = this.root + "/notes";
+		let note = notes + "/" + id;
+
+		return {notes, note};
 	}
 
 	closeDB() {

@@ -11,6 +11,7 @@ import LanguageMenu from './generic/LanguageMenu';
 import * as WizardSteps from '../constants/WizardSteps'
 
 import * as actions from '../actions/fte'
+import EulaManager from '../globals/EulaManager';
 
 const pkg = require("../../package.json");
 const pkgVersion = pkg.version.split("-")[0];
@@ -53,8 +54,8 @@ class Terms extends Component {
 	}
 
 	render() {
-		const TermsOfUse = require("html-loader!../l10n/terms/" + LocalesManager.lang + ".html");
-		const EULA = require("html-loader!../l10n/terms/ja.html");
+		let termsOfUse = EulaManager.getEulaHtml;
+		let eula = EulaManager.getEulaHtml('ja');
 
 		let nextClassName = (this.state["PrivacyNotice"] && this.state["LicenseAgreement"])? "" : "disabled";
 
@@ -66,10 +67,10 @@ class Terms extends Component {
 						<Tab><span>EULA</span></Tab>
 					</TabList>
 					<TabPanel>
-						<div className="terms-content" dangerouslySetInnerHTML={{ __html: eval(TermsOfUse) }}></div>
+						<div className="terms-content" dangerouslySetInnerHTML={{ __html: termsOfUse }}></div>
 					</TabPanel>
 					<TabPanel>
-						<div className="terms-content" dangerouslySetInnerHTML={{ __html: eval(EULA) }}></div>
+						<div className="terms-content" dangerouslySetInnerHTML={{ __html: eula }}></div>
 					</TabPanel>
 				</Tabs>
 

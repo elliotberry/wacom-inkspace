@@ -1,53 +1,64 @@
-import React, {Component} from 'react';
-import {FormattedMessage} from 'react-intl';
+import React, { Component } from "react";
+import { FormattedMessage } from "react-intl";
 
 class Button extends Component {
-	constructor(props) {
-		super(props);
+  constructor(props) {
+    super(props);
 
-		this.state = {
-			clicked: false,
-			click: null
-		}
-	}
+    this.state = {
+      clicked: false,
+      click: null,
+    };
+  }
 
-	editClick(click) {
-		if (this.props.autoDisable)
-			this.setState({click: (e) => this.setState({clicked: true}, click)});
-		else
-			this.setState({click: click});
-	}
+  editClick(click) {
+    if (this.props.autoDisable)
+      this.setState({ click: (e) => this.setState({ clicked: true }, click) });
+    else this.setState({ click: click });
+  }
 
-	componentDidMount() {
-		this.editClick(this.props.click);
-	}
+  editClicked(clicked) {
+    this.setState({ clicked: clicked });
+  }
 
-	componentDidUpdate(prevProps, prevState) {
-		if (this.props.click != prevProps.click)
-			this.editClick(this.props.click);
-	}
+  componentDidMount() {
+    this.editClick(this.props.click);
+    this.editClicked(this.props.clicked ?? false);
+  }
 
-	render() {
-		let classes = ["btn"];
+  componentDidUpdate(prevProps, prevState) {
+    if (this.props.click != prevProps.click) {
+      this.editClick(this.props.click);
+    }
 
-		if (this.props.className)
-			classes = classes.concat(this.props.className.split(/\s+/g));
+    if (this.props.clicked != prevProps.clicked) {
+      this.editClicked(this.props.clicked);
+    }
+  }
 
-		if (this.state.clicked)
-			classes.push("disabled");
+  render() {
+    let classes = this.props.skipDefaultStyle ? [""] : ["btn"];
+    const Icon = this.props.icon;
 
-		if (this.props.classNameSource) {
-			let condClasses = this.props.classNameSource(this.props.name);
-			if (condClasses && typeof condClasses == "string") condClasses = [condClasses];
-			if (condClasses) classes = classes.concat(condClasses);
-		}
+    if (this.props.className)
+      classes = classes.concat(this.props.className.split(/\s+/g));
 
-		return (
-			<a onClick={this.state.click} className={classes.join(" ")}>
-				<FormattedMessage id={ this.props.text }/>
-			</a>
-		);
-	}
+    if (this.state.clicked) classes.push("disabled");
+
+    if (this.props.classNameSource) {
+      let condClasses = this.props.classNameSource(this.props.name);
+      if (condClasses && typeof condClasses == "string")
+        condClasses = [condClasses];
+      if (condClasses) classes = classes.concat(condClasses);
+    }
+
+    return (
+      <a onClick={this.state.click} className={classes.join(" ")}>
+        {this.props.text ? <FormattedMessage id={this.props.text} /> : <></>}
+        {this.props.icon ? <Icon></Icon> : <></>}
+      </a>
+    );
+  }
 }
 
-export default Button
+export default Button;

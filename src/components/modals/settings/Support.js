@@ -28,7 +28,7 @@ class Support extends Component {
 					{/*
 					<li>
 						<span className="cloud-left ink-blue">
-							<a onClick={() => UIManager.openExternal("http://www.wacom.com/en-de/products/apps-services/inkspace")}>
+							<a onClick={() => UIManager.openExternal("http://www.wacom.com/products/apps-services/inkspace")}>
 								<FormattedMessage id={ 'settings.support.about.inkspace' }/>
 							</a>
 						</span>
@@ -47,7 +47,7 @@ class Support extends Component {
 					})()}
 					<li>
 						<span className="cloud-left ink-blue">
-							<a onClick={() => UIManager.openExternal("http://www.wacom.com/start/intuos-pro-paper")}>
+							<a onClick={() => UIManager.openExternal("https://www.wacom.com/getting-started/wacom-intuos-pro-paper-edition")}>
 								<FormattedMessage id={ 'settings.support.inkspace.help' }/>
 							</a>
 						</span>
@@ -63,7 +63,7 @@ class Support extends Component {
 					*/}
 					<li>
 						<span className="cloud-left ink-blue">
-							<a onClick={() => UIManager.openExternal("http://www.wacom.com/en-de/products/apps-services")}>
+							<a onClick={() => UIManager.openExternal("http://www.wacom.com/products/apps-services")}>
 								<FormattedMessage id={ 'settings.support.explore.apps' }/>
 							</a>
 						</span>

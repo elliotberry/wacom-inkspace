@@ -1,9 +1,8 @@
-import Dictionary from './dictionary';
-
-import images from '../../../../images';
+import images from "../../../../images";
+import Dictionary from "./dictionary";
 
 export default {
-	version: "2.7.0",
+	version: "3.0.8",
 	config: {
 		prefix: "whatsNew",
 		className: "center",
@@ -13,7 +12,10 @@ export default {
 		dictionary: Dictionary,
 
 		steps: [
-			{image: {src: images.whatsNewStep1}, buttons: [{text: "btn.OK"}]}
-		]
-	}
-}
+			{
+				image: { src: images.whatsNewStep1 },
+				buttons: [{ text: "btn.OK" }],
+			},
+		],
+	},
+};

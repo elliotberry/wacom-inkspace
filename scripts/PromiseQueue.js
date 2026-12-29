@@ -40,6 +40,10 @@ class PromiseQueue {
 		this.thenables.forEach(thenable => (thenable.canceled = true));
 	}
 
+	isEmpty() {
+		return this.thenables.length == 0;
+	}
+
 	/**
 	 * @param {Function<Promise>[]} collection
 	 * @param {Function} [resolve] callback after step execution,

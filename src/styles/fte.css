@@ -1,10 +1,62 @@
-.fte .left-pane {position: absolute; left: 0; top: 0; width: 46%; height: 100%;}
-.fte .right-pane {position: absolute; left: 46%; top: 0; width: calc(100vw - 46% - 90px); height: 100%; padding-right: 90px;}
-.fte .right-pane .flex-wrapper {justify-content: flex-start;}
+.fte .center-pane {
+	position: absolute;
+	left: 0;
+	top: 0;
+	margin: 0 24%;
+	margin-top: 20px;
+	width: 100%;
+	height: 100%;
+}
 
-.fte .fte-content h1 {font-weight: 200; color: black;}
-.fte .fte-content h1 span {display: block; font-size: 45px; line-height: 45px; margin: -8px 0 0 0;}
-.fte .fte-content p {font-size: 15px; line-height: 25px; margin: 20px 0 38px 0;}
+.fte .left-pane {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 46%;
+	height: 100%;
+}
+
+.fte .right-pane {
+	position: absolute;
+	left: 46%;
+	top: 0;
+	width: calc(100vw - 46% - 90px);
+	height: 100%;
+	padding-right: 90px;
+}
+
+.fte .right-pane .flex-wrapper {
+	justify-content: flex-start;
+}
+
+.fte .fte-content h1 {
+	font-weight: 200;
+	color: black;
+}
+
+.fte .fte-content h1 span {
+	display: block;
+	font-size: 45px;
+	line-height: 45px;
+	margin: -8px 0 0 0;
+}
+
+.fte .fte-content p {
+	font-size: 15px;
+	line-height: 25px;
+	margin: 20px 0 38px 0;
+}
+
+.fte.signup form {
+	overflow-y: auto;
+	width: 55%;
+}
+
+.fte .sign-up-input-email,
+.fte .sign-up-input-repeat-password,
+.fte .sign-up-input-password {
+	width: 95%;
+}
 
 .orientationIcon {
 	position: relative;
@@ -12,6 +64,7 @@
 	height: 300px;
 	margin: 0 auto;
 }
+
 .orientationIcon .top {
 	position: absolute;
 	left: calc(50% - 57px);

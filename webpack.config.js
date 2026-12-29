@@ -1,10 +1,9 @@
 const path = require("path");
 
 const webpack = require("webpack");
-// const HtmlWebpackPlugin = require("html-webpack-plugin");
-const CleanWebpackPlugin = require("clean-webpack-plugin");
-const ExtractTextPlugin = require("extract-text-webpack-plugin");
-const UglifyJsPlugin = require("uglifyjs-webpack-plugin");
+//const HtmlWebpackPlugin = require("html-webpack-plugin");
+const { CleanWebpackPlugin } = require("clean-webpack-plugin");
+const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 
 const project = require("./project.config");
 
@@ -16,12 +15,12 @@ const __PROD__ = project.env === "production";
 
 const config = {
 	mode: project.env,
+	devtool: __PROD__ ? false : 'source-map',
 	entry: {},
 	output: {
 		path: inProject(project.outDir),
 		publicPath: project.publicPath,
-		filename: "[name].js",
-		libraryTarget: "commonjs2"
+		filename: '[name].js'
 	},
 	resolve: {
 		modules: [
@@ -29,13 +28,22 @@ const config = {
 			inProject("scripts"),
 			"node_modules"
 		],
+		fallback: {
+			"path": require.resolve('path-browserify'),
+			"crypto": require.resolve('crypto-browserify'),
+			"stream": require.resolve('stream-browserify'),
+			"querystring": require.resolve('querystring-es3')
+		},
 		extensions: [".js", ".jsx", ".json"]
 	},
 	module: {
 		rules: [
 			{test: inProject("scripts/ink-engine"), use: [{loader: "ignore-loader"}]},
-			{test: /\.html$/, use: {loader: "html-loader"}},
-			{test: /\.css$/, use: ExtractTextPlugin.extract({fallback: "style-loader", use: [{loader: "css-loader", options: {sourceMap: true, url: false}}]})},
+			{
+				test: /\.html$/,
+				use: {loader: "html-loader"}
+			},
+			{test: /\.css$/, use: [MiniCssExtractPlugin.loader, {loader: "css-loader", options: {sourceMap: true, url: false}}]},
 			{test: /\.(png|svg|jpg|gif)$/, use: [{loader: "file-loader", options: {name: "[path][name].[ext]", publicPath: `${__dirname}/dist/`}}]},
 			{
 				test: /\.jsx?$/,
@@ -46,6 +54,7 @@ const config = {
 					inProject("scripts/ink-engine/WacomInkEngine.js"),
 					inProject("connectivity/bridge/bridge.js"),
 					inProject("connectivity/bridge/wacom.smartPadCommunication.js"),
+					inProject("/I10n"),
 				],
 				use: {
 					// babel-core babel-loader
@@ -87,7 +96,13 @@ const config = {
 										{"convertShapeToPath": false}
 									]
 								}
-							}]
+							}],
+							// [
+							// 	"formatjs", {
+							// 	  "idInterpolationPattern": "[sha512:contenthash:base64:6]",
+							// 	  "ast": true
+							// 	}
+							// ]
 						]
 					}
 				}
@@ -95,14 +110,20 @@ const config = {
 		]
 	},
 	plugins: [
-		new CleanWebpackPlugin(["dist"]),
-		new ExtractTextPlugin({filename: "bundle.css", disable: false, allChunks: true}),
-		new webpack.IgnorePlugin(new RegExp("^(ipc)$")),
+		new CleanWebpackPlugin(),
+		new MiniCssExtractPlugin({filename: "bundle.css"}),
+		new webpack.IgnorePlugin({ resourceRegExp: new RegExp("^(ipc)$") }),
 		new webpack.DefinePlugin(Object.assign({
 			"process.env": { NODE_ENV: JSON.stringify(project.env) },
 			__DEV__,
 			__PROD__
-		}, project.globals))
+		}, project.globals)),
+		new webpack.ProvidePlugin({
+			Buffer: ['buffer', 'Buffer'],
+		}),
+		new webpack.ProvidePlugin({
+			process: 'process/browser',
+		}),
 	],
 	optimization: {
 		runtimeChunk: "single",
@@ -123,44 +144,24 @@ const config = {
 
 if (project.target == "ELECTRON") {
 	config.entry.main = inProjectSrc("index");
-	config.target = "electron-renderer";
+	// config.target = "electron-renderer";
+	// `electron: true` is required on current webpack 5 to externalize the
+	// "electron" module; without it the npm `electron` helper package is
+	// bundled and throws at startup. Harmless on older webpack 5 releases.
+	config.externalsPresets = { electron: true, electronRenderer: true, node: true };
+	config.node = {
+		__dirname: false,
+		__filename: false
+	};
 
-	if (__DEV__) {
-		config.plugins.push(new webpack.SourceMapDevToolPlugin({
-			filename: "[name].js.map",
-			exclude: ["vendor.js"]
-		}));
-	}
+	// if (__DEV__) {
+	// 	config.plugins.push(new webpack.SourceMapDevToolPlugin({
+	// 		filename: "[name].js.map",
+	// 		exclude: ["vendor.js"]
+	// 	}));
+	// }
 }
 else if (project.target == "UWP")
 	config.entry.main = inProjectSrc("index-uwp");
-
-// config.plugins.push(new HtmlWebpackPlugin({template: inProject("index.html"), inject: true}));
-
-if (__PROD__) {
-/*
-	config.optimization.minimizer.push(
-		new UglifyJSPlugin({
-			sourceMap: !!config.devtool,
-			uglifyOptions: {
-				sourceMap: !!config.devtool,
-				comments: false,
-				compress: {
-					warnings: false,
-					screw_ie8: true,
-					conditionals: true,
-					unused: true,
-					comparisons: true,
-					sequences: true,
-					dead_code: true,
-					evaluate: true,
-					if_return: true,
-					join_vars: true
-				}
-			}
-		})
-	);
-*/
-}
 
 module.exports = config

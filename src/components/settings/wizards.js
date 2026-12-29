@@ -1,26 +1,28 @@
-import React from 'react';
+import DeviceNameForm from "../helpers/DeviceNameForm";
+import SelectOrientation from "../helpers/SelectOrientation";
+import WacomIDBenefits from "../helpers/WacomIDBenefits";
+import CancelIcon from "../icons/CancelIcon.svg";
+import TickIcon from "../icons/TickIcon.svg";
+import AcceptBluetooth from "../images/fte/AcceptBluetooth.svg";
+import CreateWacomId from "../images/fte/CreateWacomId.svg";
+import PressAndHold from "../images/fte/FtePress.svg";
+import TapToConfirm from "../images/fte/FteTap.svg";
+import SelectDevice from "../images/fte/SelectDevice.svg";
+import SwitchOn from "../images/fte/SwitchOn.svg";
+import ViperUsersFinished from "../images/fte/ViperUsersFinished.svg";
+import Logo from "../images/logo.svg";
+import SignIn from "../modals/auth/SignIn";
+import SignUp from "../modals/auth/SignUp";
+import SignUpProfile from "../modals/auth/SignUpProfile";
+import SignUpSettings from "../modals/auth/SignUpSettings";
+import SignUpVerifyEmail from "../modals/auth/SignUpVerifyEmail";
+import NoInternetConnection from "../modals/NoInternetConnection";
+import ColumbiaSettings from "./wizards/tutorial/columbia/settings";
+import ViperSettings from "./wizards/tutorial/viper/settings";
+import WhatsNewSettings from "./wizards/whatsNew/settings";
 
-import TickIcon from '../icons/TickIcon.svg';
-
-import Logo from '../images/logo.svg';
-import SelectDevice from '../images/fte/SelectDevice.svg';
-import SwitchOn from '../images/fte/SwitchOn.svg';
-import TapToConfirm from '../images/fte/FteTap.svg';
-import PressAndHold from '../images/fte/FtePress.svg';
-import AcceptBluetooth from '../images/fte/AcceptBluetooth.svg';
-import CreateWacomId from '../images/fte/CreateWacomId.svg';
-import ViperUsersFinished from '../images/fte/ViperUsersFinished.svg';
-import ColumbiaUsersFinished from '../images/fte/ColumbiaUsersFinished.svg';
-
-import SelectOrientation from '../helpers/SelectOrientation';
-import DeviceNameForm from '../helpers/DeviceNameForm';
-import WacomIDBenefits from '../helpers/WacomIDBenefits';
-
-import WhatsNewSettings from './wizards/whatsNew/settings';
-import ViperSettings from './wizards/tutorial/viper/settings';
-import ColumbiaSettings from './wizards/tutorial/columbia/settings';
-
-import * as Modals from '../../constants/Modals'
+const authConfig = require("../../../project.config.js")["authentication"];
+const RESET_PASSWORD_URL = authConfig.resetPasswordUrl;
 
 let settings = {
 	Welcome: {
@@ -28,11 +30,13 @@ let settings = {
 		content: "welcome.p",
 		image: Logo,
 
-		buttons: [{
-			text: "welcome.link",
-			click: "redirect",
-			location: "/terms"
-		}]
+		buttons: [
+			{
+				text: "welcome.link",
+				click: "redirect",
+				location: "/terms",
+			},
+		],
 	},
 
 	SetupDevice: {
@@ -40,15 +44,17 @@ let settings = {
 		content: "setupDevice.description",
 		image: SelectDevice,
 
-		buttons: [{
-			text: "btn.connect",
-			click: "connect"
-		}, {
-			text: "btn.notNow",
-			className: "cancel",
-			click: "openDialog",
-			dialog: Modals.SETUP_LATER
-		}]
+		buttons: [
+			{
+				text: "btn.connect",
+				click: "connect",
+			},
+			{
+				text: "btn.notNow",
+				className: "cancelWithPadding",
+				click: "dismissSetupDevice",
+			},
+		],
 	},
 
 	SwitchOn: {
@@ -56,115 +62,263 @@ let settings = {
 		content: "switchOn.description",
 		image: SwitchOn,
 
-		buttons: [{
-			text: "btn.next",
-			click: "redirect",
-			location: "Discovery"
-		}, {
-			text: "btn.startOver",
-			className: "cancel",
-			click: "redirect",
-			location: "SetupDevice"
-		}]
+		buttons: [
+			{
+				text: "btn.next",
+				click: "redirect",
+				location: "Discovery",
+			},
+			{
+				text: "btn.startOver",
+				className: "cancel",
+				click: "redirect",
+				location: "SetupDevice",
+			},
+		],
 	},
 
 	Discovery: {
 		title: "pressAndHold.title",
 		content: "pressAndHold.description",
-		discardOverlayClcik: true,
+		discardOverlayClick: true,
 		image: PressAndHold,
 
 		waiting: {
 			text: "btn.pressAndHold.searching",
-		}
+		},
 	},
 
 	BTConnectionWaiting: {
 		title: "acceptBTC.title",
 		content: "acceptBTC.description",
-		discardOverlayClcik: true,
+		discardOverlayClick: true,
 		image: AcceptBluetooth,
 
 		waiting: {
-			text: "acceptBTC.waitingAcceptance"
-		}
+			text: "acceptBTC.waitingAcceptance",
+		},
 	},
 
 	////////////////////
 	BTConnectionAccepted: {
 		title: "acceptBTC.title",
 		content: "acceptBTC.waitingAcceptance",
-		discardOverlayClcik: true,
+		discardOverlayClick: true,
 		image: AcceptBluetooth,
 
 		waiting: {
 			text: "acceptBTC.accepted",
-			icon: TickIcon
-		}
+			icon: TickIcon,
+		},
 	},
 
 	TapToConfirm: {
 		title: "tapToConfirm.title",
 		content: "tapToConfirm.description",
-		discardOverlayClcik: true,
+		discardOverlayClick: true,
 		image: TapToConfirm,
-		waiting: {}
+		waiting: {},
 	},
 
 	SetName: {
 		title: "addCustomName.title",
 		content: "addCustomName.description",
-		discardOverlayClcik: true,
+		discardOverlayClick: true,
 		extraContent: DeviceNameForm,
 
-		buttons: [{
-			text: "btn.next",
-			// click: "redirect",
-			classNameSource: "getSetNameClassName",
-			// location: "SelectOrientation"
-			click: function() {
-				let form = this.refs["ExtraContent"].getWrappedInstance().getWrappedInstance();
+		buttons: [
+			{
+				text: "btn.next",
+				// click: "redirect",
+				classNameSource: "getSetNameClassName",
+				// location: "SelectOrientation"
+				click: function () {
+					let form = this.refs["ExtraContent"].getWrappedInstance();
 
-				if (form.state.value) {
-					DeviceManager.setName(form.state.value);
-					this.props.redirect("SelectOrientation");
-				}
-				else
-					form.setState({error: "required"});
-			}
-		}]
+					if (form.state.value) {
+						DeviceManager.setName(form.state.value);
+						this.props.redirect("SelectOrientation");
+					} else form.setState({ error: "required" });
+				},
+			},
+		],
 	},
 
 	SelectOrientation: {
 		title: "orientation.title",
 		content: "orientation.description",
-		discardOverlayClcik: true,
+		discardOverlayClick: true,
 		image: SelectOrientation,
 
-		buttons: [{
-			text: "btn.next",
-			click: "redirect",
-			location: "Login"
-		}]
+		buttons: [
+			{
+				text: "btn.next",
+				click: "confirmOrientation",
+			},
+		],
 	},
 
-	Login: {
-		// title: "cloudLogin.title",
-		// content: "cloudLogin.description",
+	WacomIDBenefits: {
 		image: CreateWacomId,
 		extraContent: WacomIDBenefits,
 
-		buttons: [{
-			text: "btn.cloudLogin.login",
-			click: () => {
-				AuthenticationManager.login(true);
-			}
-		}, {
-			text: "btn.notNow",
-			className: "cancel",
-			click: "openDialog",
-			dialog: Modals.UNLOCK_FEATURES_LATER
-		}]
+		buttons: [
+			{
+				text: "auth.sign.in",
+				className: "blue",
+				click: "redirect",
+				location: "SignIn",
+			},
+			{
+				text: "auth.sign.up",
+				className: "white",
+				click: "redirect",
+				location: "SignUp",
+			},
+			{
+				text: "btn.notNow",
+				className: "cancel",
+				click: "redirect",
+				location: "Complete",
+				row: 2,
+			},
+		],
+	},
+
+	SignIn: {
+		extraContent: SignIn,
+		isAuthContent: true,
+		context: "fte",
+		authContext: "SignIn",
+
+		buttons: [
+			{
+				text: "auth.btn.login",
+				className: "btn sign-in-submit-button",
+				click: "triggerLogin",
+			},
+			{
+				text: "auth.sign.forgot.password",
+				className: "btn sign-in-white-button",
+				click: () => {
+					UIManager.openExternal(RESET_PASSWORD_URL);
+				},
+			},
+			{
+				text: "auth.sign.up",
+				className: "btn sign-in-white-button",
+				click: "redirect",
+				location: "SignUp",
+			},
+			{
+				className: "button cancel sign-in-close",
+				click: "redirect",
+				location: "WacomIDBenefits",
+				skipDefaultStyle: true,
+				icon: CancelIcon,
+			},
+		],
+	},
+
+	SignUp: {
+		extraContent: SignUp,
+		isAuthContent: true,
+		context: "fte",
+		authContext: "SignUp",
+
+		buttons: [
+			{
+				text: "auth.btn.continue",
+				className: "btn sign-in-continue-button",
+				click: "redirect",
+				location: "SignUpSettings",
+			},
+			{
+				text: "auth.sign.in",
+				className: "btn sign-in-white-button",
+				click: "redirect",
+				location: "SignIn",
+			},
+			{
+				className: "button cancel sign-in-close",
+				click: "redirect",
+				location: "WacomIDBenefits",
+				skipDefaultStyle: true,
+				icon: CancelIcon,
+			},
+		],
+	},
+
+	SignUpSettings: {
+		extraContent: SignUpSettings,
+		isAuthContent: true,
+		context: "fte",
+		authContext: "SignUp",
+
+		buttons: [
+			{
+				text: "auth.btn.continue",
+				className: "btn sign-in-continue-button",
+				click: "redirect",
+				location: "SignUpProfile",
+			},
+			{
+				className: "button cancel sign-in-close",
+				click: "redirect",
+				location: "WacomIDBenefits",
+				skipDefaultStyle: true,
+				icon: CancelIcon,
+			},
+		],
+	},
+
+	SignUpProfile: {
+		extraContent: SignUpProfile,
+		isAuthContent: true,
+		context: "fte",
+		authContext: "SignUp",
+
+		buttons: [
+			{
+				text: "auth.sign.up.create.profile",
+				className: "btn sign-in-continue-button",
+				click: "triggerRegister",
+			},
+			{
+				className: "button cancel sign-in-close",
+				click: "redirect",
+				location: "WacomIDBenefits",
+				skipDefaultStyle: true,
+				icon: CancelIcon,
+			},
+		],
+	},
+
+	SignUpVerifyEmail: {
+		extraContent: SignUpVerifyEmail,
+		isAuthContent: true,
+		context: "fte",
+		authContext: "SignUp",
+
+		buttons: [
+			{
+				text: "auth.btn.login",
+				className: "btn sign-in-submit-button",
+				click: "triggerLogin",
+			},
+			{
+				text: "auth.sign.up.resend",
+				className: "btn sign-in-white-button",
+				click: () => {},
+			},
+			{
+				className: "button cancel sign-in-close",
+				click: "redirect",
+				location: "WacomIDBenefits",
+				skipDefaultStyle: true,
+				icon: CancelIcon,
+			},
+		],
 	},
 
 	Complete: {
@@ -172,21 +326,77 @@ let settings = {
 		content: "finished.description",
 		image: ViperUsersFinished,
 
-		buttons: [{
-			text: "btn.done",
-			click: "redirect",
-			location: "/library"
-		}]
+		buttons: [
+			{
+				text: "btn.done",
+				click: "redirect",
+				location: "/library",
+			},
+		],
 	},
 
 	Tutorial: {
 		prefix: "tutorial",
 
 		viper: ViperSettings.steps,
-		columbia: ColumbiaSettings.steps
+		columbia: ColumbiaSettings.steps,
 	},
 
-	WhatsNew: WhatsNewSettings.config
+	NoInternetConnectionSignIn: {
+		extraContent: NoInternetConnection,
+		isAuthContent: true,
+
+		buttons: [
+			{
+				text: "no.internet.connection.retry.button.text",
+				className: "blue no-internet-connection-button-retry",
+				click: "redirect",
+				location: "SignIn",
+			},
+			{
+				text: "btn.cancel",
+				className: "white no-internet-connection-button-cancel",
+				click: "redirect",
+				location: "WacomIDBenefits",
+			},
+			{
+				className: "button cancel sign-in-close",
+				click: "redirect",
+				location: "WacomIDBenefits",
+				skipDefaultStyle: true,
+				icon: CancelIcon,
+			},
+		],
+	},
+
+	NoInternetConnectionSignUp: {
+		extraContent: NoInternetConnection,
+		isAuthContent: true,
+
+		buttons: [
+			{
+				text: "no.internet.connection.retry.button.text",
+				className: "blue no-internet-connection-button-retry",
+				click: "redirect",
+				location: "SignUp",
+			},
+			{
+				text: "btn.cancel",
+				className: "white no-internet-connection-button-cancel",
+				click: "redirect",
+				location: "WacomIDBenefits",
+			},
+			{
+				className: "button cancel sign-in-close",
+				click: "redirect",
+				location: "WacomIDBenefits",
+				skipDefaultStyle: true,
+				icon: CancelIcon,
+			},
+		],
+	},
+
+	WhatsNew: WhatsNewSettings.config,
 };
 
-export default settings
+export default settings;

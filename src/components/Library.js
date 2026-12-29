@@ -1,30 +1,23 @@
-import React, {Component} from 'react';
-import ReactDOM from 'react-dom';
-
-import {bindActionCreators} from 'redux';
-import {connect} from 'react-redux';
-
-import * as WizardTypes from '../constants/WizardTypes';
-
-import * as actions from '../actions/library';
-import {openWizard} from '../actions/modals';
-
-import Structure from './library/Structure';
-import Groups from './library/Groups';
-import Notes from './library/Notes';
-import Preview from './library/Preview';
-import Search from './library/Search';
-import SearchResultSet from './library/SearchResultSet';
-
-import ExportAsTextModal from './modals/ExportAsTextModal';
-import DownloadNotesProgress from './modals/DownloadNotesProgress';
-
-import ToggleIcon from './icons/ToggleIcon.svg';
-import Dot from './icons/Dot.svg';
+import React, { Component } from "react";
+import { connect } from "react-redux";
+import { bindActionCreators } from "redux";
+import * as actions from "../actions/library";
+import { openWizard } from "../actions/modals";
+import * as WizardTypes from "../constants/WizardTypes";
+import Dot from "./icons/Dot.svg";
+import ToggleIcon from "./icons/ToggleIcon.svg";
+import Groups from "./library/Groups";
+import Notes from "./library/Notes";
+import Preview from "./library/Preview";
+import Search from "./library/Search";
+import SearchResultSet from "./library/SearchResultSet";
+import Structure from "./library/Structure";
+import DownloadNotesProgress from "./modals/DownloadNotesProgress";
+import ExportAsTextModal from "./modals/ExportAsTextModal";
 
 const MAX_COLUMN_WIDTH = {
-	LIBRARY: 230,
-	GROUPS: 180
+	LIBRARY: 250,
+	GROUPS: 180,
 };
 const MAX_MARGIN_WIDTH = 25;
 
@@ -42,29 +35,29 @@ class Library extends Component {
 				gridWrapperWidth: 0,
 				previewWidth: 0,
 				previewLeft: 0,
-				columns: 0
-			}
+				columns: 0,
+			},
 		};
 	}
 
 	beginSplit(e) {
-		this.setState({splitPos: e.clientX});
+		this.setState({ splitPos: e.clientX });
 	}
 
 	moveSplit(e) {
 		if (!this.state.splitPos) return;
 
 		let delta = e.clientX - this.state.splitPos;
-		this.applyUI(delta);
 
-		this.setState({splitPos: e.clientX});
+		this.applyUI(delta);
+		this.setState({ splitPos: e.clientX });
 	}
 
 	toggleStructure() {
 		let collapsedStructure = !this.props.collapsedStructure;
 
-		global.updateState({collapsedStructure});
-		DBManager.edit(DBManager.entities.SETTINGS, {collapsedStructure});
+		global.updateState({ collapsedStructure });
+		DBManager.edit(DBManager.entities.SETTINGS, { collapsedStructure });
 	}
 
 	applyUI(delta, gridWidth) {
@@ -77,31 +70,38 @@ class Library extends Component {
 		let structureWidth = this.props.collapsedStructure ? 64 : 200;
 
 		let gridWrapperWidth = gridWidth || gridWrapper.offsetWidth + delta;
-		gridWrapperWidth = Math.max(gridWrapperWidth, gridWrapper.getMathStyle("min-width"));
-		gridWrapperWidth = Math.min(gridWrapperWidth, gridWrapper.getMathStyle("max-width"));
+		gridWrapperWidth = Math.max(
+			gridWrapperWidth,
+			gridWrapper.getMathStyle("min-width")
+		);
+		gridWrapperWidth = Math.min(
+			gridWrapperWidth,
+			gridWrapper.getMathStyle("max-width")
+		);
 
 		let previewWidth = 0;
 
 		if (preview) {
 			let previewMinWidth = preview.getMathStyle("min-width");
-			previewWidth = window.innerWidth - structureWidth - gridWrapperWidth;
+			previewWidth =
+				window.innerWidth - structureWidth - gridWrapperWidth;
 
 			if (previewWidth < previewMinWidth) {
 				gridWrapperWidth -= previewMinWidth - previewWidth;
 				previewWidth = previewMinWidth;
 			}
-		}
-		else
-			gridWrapperWidth = window.innerWidth - structureWidth;
+		} else gridWrapperWidth = window.innerWidth - structureWidth;
 
 		change.gridWrapperWidth = gridWrapperWidth;
 		change.structureWidth = structureWidth;
 		change.previewWidth = previewWidth;
 		change.previewLeft = gridWrapperWidth;
-		change.columns = Math.ceil(gridWrapperWidth / (MAX_COLUMN_WIDTH[this.props.context] || 230));
+		change.columns = Math.ceil(
+			gridWrapperWidth / (MAX_COLUMN_WIDTH[this.props.context] || 250)
+		);
 
 		if (!this.state.ui || !Object.equals(this.state.ui, change))
-			this.setState({ui: change});
+			this.setState({ ui: change });
 
 		return change;
 	}
@@ -109,10 +109,12 @@ class Library extends Component {
 	endSplit(e) {
 		if (!this.state.splitPos) return;
 
-		this.setState({splitPos: null});
+		this.setState({ splitPos: null });
 
-		global.updateState({gridWidth: this.state.ui.gridWrapperWidth});
-		DBManager.edit(DBManager.entities.SETTINGS, {gridWidth: this.state.ui.gridWrapperWidth});
+		global.updateState({ gridWidth: this.state.ui.gridWrapperWidth });
+		DBManager.edit(DBManager.entities.SETTINGS, {
+			gridWidth: this.state.ui.gridWrapperWidth,
+		});
 	}
 
 	resize(e) {
@@ -123,8 +125,7 @@ class Library extends Component {
 		if (global.whatsNew) {
 			global.whatsNew = false;
 			this.props.openWizard(WizardTypes.WHATS_NEW);
-		}
-		else if (DeviceManager.device && !this.props.tutorial)
+		} else if (DeviceManager.device && !this.props.tutorial)
 			this.props.openWizard(WizardTypes.TUTORIAL);
 
 		document.addEventListener("pointermove", this.moveSplit);
@@ -144,18 +145,17 @@ class Library extends Component {
 			!Object.equals(this.props.profile, prevProps.profile) ||
 			this.props.lastModified != prevProps.lastModified
 		) {
-			global.mainMenuManager.assignMenu("library")
+			global.mainMenuManager.assignMenu("library");
 		}
 
 		if (this.props.context != prevProps.context) {
-			if (this.props.context == "GROUPS")
-				this.applyUI(0);
+			if (this.props.context == "GROUPS") this.applyUI(0);
 			else if (this.props.context == "LIBRARY")
 				this.applyUI(0, this.props.gridWidth);
 		}
 
 		if (this.props.collapsedStructure != prevProps.collapsedStructure)
-			this.applyUI(0)
+			this.applyUI(0);
 	}
 
 	componentWillUnmount() {
@@ -174,9 +174,18 @@ class Library extends Component {
 				{this.renderPreview()}
 
 				<ExportAsTextModal />
-				<DownloadNotesProgress downloaded={this.props.downloadProgress.downloaded} total={this.props.downloadProgress.total} />
+				<DownloadNotesProgress
+					downloaded={this.props.downloadProgress.downloaded}
+					total={this.props.downloadProgress.total}
+				/>
 
-				{(() => this.props.searchWindowVisible ? <Search executeSearch={this.props.executeSearch} hideSearch={this.props.hideSearch} /> : null)()}
+				{(() =>
+					this.props.searchWindowVisible ? (
+						<Search
+							executeSearch={this.props.executeSearch}
+							hideSearch={this.props.hideSearch}
+						/>
+					) : null)()}
 			</div>
 		);
 	}
@@ -189,10 +198,10 @@ class Library extends Component {
 
 		let margins = columns - 1;
 
-		let columnWidth = (width - (margins * MAX_MARGIN_WIDTH)) / columns;
-		let columnPercent = columnWidth * 100 / width;
+		let columnWidth = (width - margins * MAX_MARGIN_WIDTH) / columns;
+		let columnPercent = (columnWidth * 100) / width;
 		let marginPercent = (100 - columns * columnPercent) / margins;
-		let fontPercent = columnPercent * 8 / 100;
+		let fontPercent = (columnPercent * 8) / 100;
 
 		return (
 			<style type="text/css">
@@ -205,12 +214,20 @@ class Library extends Component {
 	}
 
 	renderStructure() {
-		let styles = {width: this.state.ui.structureWidth + "px"};
+		let styles = { width: this.state.ui.structureWidth + "px" };
 
 		return (
-			<div className={"structure" + (this.props.collapsedStructure?" collapsed":"")} style={styles}>
+			<div
+				className={
+					"structure" +
+					(this.props.collapsedStructure ? " collapsed" : "")
+				}
+				style={styles}
+			>
 				<Structure />
-				<div className="collapser"><ToggleIcon onClick={::this.toggleStructure} /></div>
+				<div className="collapser">
+					<ToggleIcon onClick={::this.toggleStructure} />
+				</div>
 			</div>
 		);
 	}
@@ -218,13 +235,26 @@ class Library extends Component {
 	renderNotes() {
 		if (this.props.context == "GROUPS") return null;
 
-		let styles = {width: this.state.ui.gridWrapperWidth + "px", left: this.state.ui.structureWidth + "px"};
+		let styles = {
+			width: this.state.ui.gridWrapperWidth + "px",
+			left: this.state.ui.structureWidth + "px",
+		};
 
 		return (
-			<div className="notes" style={styles} ref={node => this.gridWrapper = node} >
-				{(() => (this.props.context == "SEARCH") ? <SearchResultSet ref="contentWrapper" /> : <Notes ref="contentWrapper" />)()}
-				<div className="splitter" onPointerDown={::this.beginSplit}><Dot /></div>
-
+			<div
+				className="notes"
+				style={styles}
+				ref={(node) => (this.gridWrapper = node)}
+			>
+				{(() =>
+					this.props.context == "SEARCH" ? (
+						<SearchResultSet ref="contentWrapper" />
+					) : (
+						<Notes ref="contentWrapper" />
+					))()}
+				<div className="splitter" onPointerDown={::this.beginSplit}>
+					<Dot />
+				</div>
 			</div>
 		);
 	}
@@ -232,10 +262,20 @@ class Library extends Component {
 	renderPreview() {
 		if (this.props.context == "GROUPS") return null;
 
-		let styles = {width: this.state.ui.previewWidth + "px", left: (this.state.ui.structureWidth + this.state.ui.gridWrapperWidth) + "px"};
+		let styles = {
+			width: this.state.ui.previewWidth + "px",
+			left:
+				this.state.ui.structureWidth +
+				this.state.ui.gridWrapperWidth +
+				"px",
+		};
 
 		return (
-			<div className="preview" style={styles} ref={node => this.preview = node}>
+			<div
+				className="preview"
+				style={styles}
+				ref={(node) => (this.preview = node)}
+			>
 				<Preview />
 			</div>
 		);
@@ -244,10 +284,17 @@ class Library extends Component {
 	renderGroups() {
 		if (this.props.context != "GROUPS") return null;
 
-		let styles = {width: this.state.ui.gridWrapperWidth + "px", left: this.state.ui.structureWidth + "px"};
+		let styles = {
+			width: this.state.ui.gridWrapperWidth + "px",
+			left: this.state.ui.structureWidth + "px",
+		};
 
 		return (
-			<div className="groups" style={styles} ref={node => this.gridWrapper = node}>
+			<div
+				className="groups"
+				style={styles}
+				ref={(node) => (this.gridWrapper = node)}
+			>
 				<Groups ref="contentWrapper" />
 			</div>
 		);
@@ -264,12 +311,14 @@ function mapStateToProps(state) {
 		collapsedStructure: state.LibraryReducer.collapsedStructure,
 		gridWidth: state.LibraryReducer.gridWidth,
 		lastModified: state.LibraryReducer.lastModified,
-		searchWindowVisible: state.LibraryReducer.searchWindowVisible
+		searchWindowVisible: state.LibraryReducer.searchWindowVisible,
 	};
 }
 
 function mapDispatchToProps(dispatch) {
-	return bindActionCreators({...actions, openWizard}, dispatch);
+	return bindActionCreators({ ...actions, openWizard }, dispatch);
 }
 
-export default connect(mapStateToProps, mapDispatchToProps)(Library);
+export default connect(mapStateToProps, mapDispatchToProps, undefined, {
+	forwardRef: true,
+})(Library, { forwardRef: true });

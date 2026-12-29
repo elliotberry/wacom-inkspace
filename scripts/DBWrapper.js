@@ -11,7 +11,6 @@ class DBWrapper {
 	async open() {
 		let lockPath = this.root + "/LOCK";
 		if (fs.existsSync(lockPath)) fs.unlinkSync(lockPath);
-
 		this.conn = levelup(leveldown(this.root));
 	}
 

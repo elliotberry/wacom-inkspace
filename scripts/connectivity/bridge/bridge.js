@@ -6995,7 +6995,6 @@ Bridge.define("System.Text.StringBuilder", {
 
         _fail: function (message) {
             System.Diagnostics.Debug.writeln(message);
-            debugger;
         },
 
         assert: function (condition, message) {

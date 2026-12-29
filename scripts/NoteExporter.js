@@ -4,13 +4,13 @@ const {Note} = require("./Note");
 const GLCanvas = require("./GLCanvas");
 const DrawingToolsBox = require("./DrawingToolsBox");
 
-const DBManager = require("./DBManager");
+const DBBridge = require("./DBBridge");
 
 class NoteExporter {
 	constructor(root) {
 		this.root = root;
 
-		this.getNotePaths = DBManager.prototype.getNotePaths;
+		this.getNotePaths = DBBridge.prototype.getNotePaths;
 	}
 
 	exportNotes(notes, options) {

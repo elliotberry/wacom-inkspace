@@ -1,32 +1,32 @@
-import React, {Component} from 'react';
-import {bindActionCreators} from 'redux';
-import {connect} from 'react-redux';
-
-import {FormattedMessage} from 'react-intl';
-
-import * as actions from '../../actions/library';
-import {openDialog} from '../../actions/modals';
-
-import * as Modals from '../../constants/Modals';
-
-import NotesMenu from './notes/Menu';
-import PreviewMenu from './preview/Menu';
-
-import Group from '../icons/Group.svg';
+import React, { Component } from "react";
+import { FormattedMessage } from "react-intl";
+import { connect } from "react-redux";
+import { bindActionCreators } from "redux";
+import * as actions from "../../actions/library";
+import { openDialog } from "../../actions/modals";
+import * as Modals from "../../constants/Modals";
+import Group from "../icons/Group.svg";
+import NotesMenu from "./notes/Menu";
+import PreviewMenu from "./preview/Menu";
 
 class Groups extends Component {
 	constructor(props) {
 		super(props);
 
 		Object.defineProperty(this, "group", {
-			get: () => this.props.filterGroup ? ContentManager.getEntity("groups").get(this.props.filterGroup) : null
+			get: () =>
+				this.props.filterGroup
+					? ContentManager.getEntity("groups").get(
+							this.props.filterGroup
+					  )
+					: null,
 		});
 
 		let state = this.init();
 
 		this.state = {
 			groups: ContentManager.getEntity("groups").textValues.sort(),
-			shouldScroll: state.shouldScroll
+			shouldScroll: state.shouldScroll,
 		};
 	}
 
@@ -34,13 +34,16 @@ class Groups extends Component {
 		let shouldScroll = false;
 
 		if (!this.props.filterGroup) {
-			let group = ContentManager.getEntity("groups").get(this.props.lastSelectedGroup) || ContentManager.getEntity("groups").orderedValues.first;
+			let group =
+				ContentManager.getEntity("groups").get(
+					this.props.lastSelectedGroup
+				) || ContentManager.getEntity("groups").orderedValues.first;
 
 			shouldScroll = !!group;
 			this.selectItem(group);
 		}
 
-		return {shouldScroll};
+		return { shouldScroll };
 	}
 
 	selectItem(group) {
@@ -53,7 +56,7 @@ class Groups extends Component {
 	}
 
 	createGroup() {
-		this.props.openDialog(Modals.ENTITY, {type: "groups"});
+		this.props.openDialog(Modals.ENTITY, { type: "groups" });
 	}
 
 	openContextMenu(e, group) {
@@ -64,8 +67,7 @@ class Groups extends Component {
 	}
 
 	componentDidMount() {
-		if (this.props.filterGroup)
-			this.setState({shouldScroll: true});
+		if (this.props.filterGroup) this.setState({ shouldScroll: true });
 	}
 
 	componentDidUpdate(prevProps, prevState) {
@@ -73,14 +75,18 @@ class Groups extends Component {
 			let node = this.refs[this.props.filterGroup];
 			this.refs["content"].scrollTop = node.offsetTop;
 
-			this.setState({shouldScroll: false});
+			this.setState({ shouldScroll: false });
 		}
 
 		if (!this.props.filterGroup) {
 			let groups = ContentManager.getEntity("groups").orderedValues;
 
 			if (groups.length > 0)
-				this.selectItem(ContentManager.getEntity("groups").get(this.props.lastSelectedGroup) || groups.first);
+				this.selectItem(
+					ContentManager.getEntity("groups").get(
+						this.props.lastSelectedGroup
+					) || groups.first
+				);
 		}
 	}
 
@@ -98,7 +104,10 @@ class Groups extends Component {
 					</div>
 				</header>
 				<div ref="content" className="content">
-					{(() => groups.length ? this.renderGroups(groups) : this.renderEmptyGroups())()}
+					{(() =>
+						groups.length
+							? this.renderGroups(groups)
+							: this.renderEmptyGroups())()}
 				</div>
 			</div>
 		);
@@ -111,9 +120,11 @@ class Groups extends Component {
 		return (
 			<div className="flex-wrapper">
 				<div className="empty">
-					<h1><FormattedMessage id={ 'empty.groups.text' } /></h1>
+					<h1>
+						<FormattedMessage id={"empty.groups.text"} />
+					</h1>
 					<a className={classes} onClick={::this.createGroup}>
-						<FormattedMessage id={ 'btn.create.group' } />
+						<FormattedMessage id={"btn.create.group"} />
 					</a>
 				</div>
 			</div>
@@ -133,17 +144,23 @@ class Groups extends Component {
 		let image = {};
 
 		// let note = ContentManager.getNote(this.state.id);
-		let className = "item" + ((this.group && this.group.id == group.id) ? " selected" : "");
+		let className =
+			"item" +
+			(this.group && this.group.id == group.id ? " selected" : "");
 
-		if (note)
-			image = {backgroundImage: `url("${note.getThumbSrc()}")`};
+		if (note) image = { backgroundImage: `url("${note.getThumbSrc()}")` };
 
 		return (
-			<div ref={group.id} key={"folder" + i} className={className} onClick={this.selectItem.bind(this, group)} onDoubleClick={this.open.bind(this, group)} onContextMenu={event => this.openContextMenu(event, group)}>
+			<div
+				ref={group.id}
+				key={"folder" + i}
+				className={className}
+				onClick={this.selectItem.bind(this, group)}
+				onDoubleClick={this.open.bind(this, group)}
+				onContextMenu={(event) => this.openContextMenu(event, group)}
+			>
 				<div className="thumb background-image" style={image}></div>
-				<div className="thumb-title">
-					{group.name}
-				</div>
+				<div className="thumb-title">{group.name}</div>
 				<Group className="stack" />
 			</div>
 		);
@@ -156,12 +173,14 @@ function mapStateToProps(state) {
 		lastSelectedGroup: state.LibraryReducer.lastSelectedGroup,
 		lastModified: state.LibraryReducer.lastModified,
 		groupsModified: state.LibraryReducer.groupsModified,
-		cloudDownloading: state.LibraryReducer.cloudDownloading
+		cloudDownloading: state.LibraryReducer.cloudDownloading,
 	};
 }
 
 function mapDispatchToProps(dispatch) {
-	return bindActionCreators({...actions, openDialog}, dispatch);
+	return bindActionCreators({ ...actions, openDialog }, dispatch);
 }
 
-export default connect(mapStateToProps, mapDispatchToProps)(Groups);
+export default connect(mapStateToProps, mapDispatchToProps, undefined, {
+	forwardRef: true,
+})(Groups, { forwardRef: true });

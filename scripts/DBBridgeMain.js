@@ -19,7 +19,6 @@ class DBBridgeMain extends DBBridge {
 		ipcMain.on("data-migration", this.processDataMigration.bind(this));
 
 		consoleBridge.init();
-
 		this.dbWorker = new ThreadBridge(global.ROOT + "/scripts/workers/DBWorker.js");
 		this.dbWorker.init({app: global.ROOT, root: this.root}, consoleBridge);
 
@@ -36,11 +35,11 @@ class DBBridgeMain extends DBBridge {
 		this.dbWorker.send("CONNECT_WITH_STORE", null, message => this.storeComm.send("store-update", message.response));
 	}
 
-	syncWithCloud(event, message) {
-		global.mainWindow.webContents.session.resolveProxy("https://wacom.com", proxy => {
-			let proxyAddress = proxy.split(";")[0].replace("DIRECT", "").replace("PROXY", "").trim();
-			this.sendCallback("syncWithCloud", [message.accessToken, proxyAddress]);
-		});
+	async syncWithCloud(event, message) {
+		let proxy = await global.mainWindow.webContents.session.resolveProxy("https://wacom.com");
+		let proxyAddress = proxy.split(";")[0].replace("DIRECT", "").replace("PROXY", "").trim();
+
+		this.sendCallback("syncWithCloud", [message.accessToken, proxyAddress]);
 	}
 
 	disconnectCloud(event) {

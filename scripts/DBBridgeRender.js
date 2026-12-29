@@ -1,7 +1,5 @@
 const {remote, ipcRenderer} = require("electron");
-
 const {Note, Layer, Entity} = require("./Note");
-
 const DBBridge = require("./DBBridge");
 const ThreadBridge = require("./ThreadBridge");
 

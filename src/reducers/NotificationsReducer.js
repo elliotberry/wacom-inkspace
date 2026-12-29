@@ -1,13 +1,13 @@
-import * as ActionTypes from '../constants/ActionTypes'
-import {OrderedSet} from 'immutable';
+import { OrderedSet } from "immutable";
+import * as ActionTypes from "../constants/ActionTypes";
 
 let defaultState = {
 	notifications: OrderedSet(),
-	notificationsQueue: OrderedSet()
+	notificationsQueue: OrderedSet(),
 };
 
 export default function NotificationsReducer(state = defaultState, action) {
-	if (global.debug) console.reducer(action.type, action.body);
+	// if (global.debug) console.reducer(action.type, action.body);
 
 	switch (action.type) {
 		case ActionTypes.ADD_NOTIFICATION: {
@@ -18,10 +18,14 @@ export default function NotificationsReducer(state = defaultState, action) {
 				if (LocalesManager.dictionary[msg]) {
 					msg = LocalesManager.dictionary[msg];
 
-					Object.keys(action.body.props).forEach(name => msg = msg.replace("{" + name + "}", action.body.props[name]));
-				}
-				else
-					console.warn("translation missing:", action.body);
+					Object.keys(action.body.props).forEach(
+						(name) =>
+							(msg = msg.replace(
+								"{" + name + "}",
+								action.body.props[name]
+							))
+					);
+				} else console.warn("translation missing:", action.body);
 			}
 
 			var notifications = state.notifications;
@@ -31,26 +35,35 @@ export default function NotificationsReducer(state = defaultState, action) {
 				message: msg,
 				dismissAfter: 4000,
 				style: false,
-				activeClassName: 'activeNotification',
+				activeClassName: "activeNotification",
 			};
 
 			if (state.notifications.isEmpty())
 				notifications = notifications.add(notification);
 			else if (
 				notification.message != state.notifications.last().message &&
-				(notificationsQueue.isEmpty() || (!notificationsQueue.isEmpty() && notificationsQueue.last().message != notification.message))
+				(notificationsQueue.isEmpty() ||
+					(!notificationsQueue.isEmpty() &&
+						notificationsQueue.last().message !=
+							notification.message))
 			) {
-				notificationsQueue = notificationsQueue.add(notification)
+				notificationsQueue = notificationsQueue.add(notification);
 			}
 
-			return {...state, notifications: notifications, notificationsQueue: notificationsQueue};
+			return {
+				...state,
+				notifications: notifications,
+				notificationsQueue: notificationsQueue,
+			};
 		}
 
 		case ActionTypes.REMOVE_NOTIFICATION: {
 			let entry = action.body;
 
 			if (typeof action.body == "string")
-				entry = state.notifications.find((notification => (notification.key == action.body)));
+				entry = state.notifications.find(
+					(notification) => notification.key == action.body
+				);
 
 			var notifications = state.notifications;
 			var queue = state.notificationsQueue;
@@ -63,13 +76,18 @@ export default function NotificationsReducer(state = defaultState, action) {
 					notifications = notifications.add(notificationTransfer);
 					queue = queue.delete(notificationTransfer);
 				}
-			}
-			else if (typeof action.body == "string") {
-				entry = queue.find((notification => (notification.key == action.body)));
+			} else if (typeof action.body == "string") {
+				entry = queue.find(
+					(notification) => notification.key == action.body
+				);
 				if (entry) queue = queue.delete(entry);
 			}
 
-			return {...state, notifications: notifications, notificationsQueue: queue};
+			return {
+				...state,
+				notifications: notifications,
+				notificationsQueue: queue,
+			};
 		}
 
 		default:

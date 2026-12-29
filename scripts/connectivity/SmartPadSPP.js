@@ -1,6 +1,5 @@
-const SerialPort = require("serialport");
-
-// const childProcess = require("child_process");
+const SerialPort = nativeRequire("serialport");
+const process = require("process");
 
 const SmartPadNS = require("./SmartPadNS");
 const GenericSmartPad = require("./GenericSmartPad");
@@ -319,35 +318,31 @@ let SPPScanner = {
 
 	fetch() {
 		return new Promise((resolve, reject) => {
-			SerialPort.list((error, ports) => {
-				if (error)
-					reject(error);
-				else {
-					let devices = [];
+			SerialPort.list().then(ports => {
+				let devices = [];
 
-					ports.forEach(port => {
-						let name = port.comName.replace(/.*\./g,"");
+				ports.forEach(port => {
+					let name = port.path.replace(/.*\./g,"");
 
-						if (process.platform == "win32") {
-							if (port.pnpId.indexOf("BTHENUM") == 0 && port.pnpId.indexOf("VID") != -1 && port.pnpId.indexOf("PID") != -1) {
-								let arr = port.pnpId.split(/\\\d/)[0].split("_");
-								arr.shift();
+					if (process.platform == "win32") {
+						if (port.pnpId.indexOf("BTHENUM") == 0 && port.pnpId.indexOf("VID") != -1 && port.pnpId.indexOf("PID") != -1) {
+							let arr = port.pnpId.split(/\\\d/)[0].split("_");
+							arr.shift();
 
-								if (arr[0] == "VID&0002056A" && (arr[1] == "PID&0360" || arr[1] == "PID&0361"))
-									devices.push({id: port.comName, name: name});
-							}
+							if (arr[0] == "VID&0002056A" && (arr[1] == "PID&0360" || arr[1] == "PID&0361"))
+								devices.push({id: port.path, name: name});
 						}
-						else {
-							if (name.indexOf("BT") == 0)
-								devices.push({id: port.comName.replace("dev/tty", "dev/cu"), name});
-						}
-					});
+					}
+					else {
+						if (name.indexOf("BT") == 0)
+							devices.push({id: port.path.replace("dev/tty", "dev/cu"), name});
+					}
+				});
 
-					if (this.owner.deviceID)
-						devices = devices.filter(device => device.id.startsWith(this.owner.deviceID));
+				if (this.owner.deviceID)
+					devices = devices.filter(device => device.id.startsWith(this.owner.deviceID));
 
-					resolve(devices);
-				}
+				resolve(devices);
 			});
 		});
 	},

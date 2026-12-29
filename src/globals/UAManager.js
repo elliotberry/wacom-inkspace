@@ -3,25 +3,32 @@ const project = require("../../project.config.js");
 
 let UAManager = {
 	init(appID, appUserID) {
-		this.appID = appID.map(n => n.toString(16).pad(2, "0")).join("-").toUpperCase();
+		this.appID = appID
+			.map((n) => n.toString(16).pad(2, "0"))
+			.join("-")
+			.toUpperCase();
 		this.appUserID = appUserID;
 	},
 
-	update: function() {
+	update: function () {
 		let uuid = AuthenticationManager.profile.uuid;
 
-		if (!uuid && this.uuid)
-			UAManager.cloud("Log Out", "Log Out Confirmed");
+		if (!uuid && this.uuid) UAManager.cloud("Log Out", "Log Out Confirmed");
 
 		this.uuid = uuid;
 
 		if (debug)
-			console.log("[UA_MANAGER] update identity:", uuid || this.appUserID);
+			console.log(
+				"[UA_MANAGER] update identity:",
+				uuid || this.appUserID
+			);
 		else {
-			if (this.visitor)
-				this.visitor.set("uid", uuid || this.appUserID);
+			if (this.visitor) this.visitor.set("uid", uuid || this.appUserID);
 			else {
-				this.visitor = UATracker.createInstance(project.uaTrackingID, uuid || this.appUserID);
+				this.visitor = UATracker.createInstance(
+					project.uaTrackingID,
+					uuid || this.appUserID
+				);
 
 				this.visitor.set("sr", screen.width + "x" + screen.height);
 				this.visitor.set("an", pkg.productName);
@@ -32,7 +39,7 @@ let UAManager = {
 		}
 	},
 
-	page: function(page) {
+	page: function (page) {
 		if (debug) {
 			console.log("[UA_MANAGER] page:", page);
 			return;
@@ -42,8 +49,9 @@ let UAManager = {
 		this.visitor.pageview(this.pageview).send();
 	},
 
-	screen: function(name, description) {
-		let screenName = name + (description?" - ":"") + (description || "");
+	screen: function (name, description) {
+		let screenName =
+			name + (description ? " - " : "") + (description || "");
 
 		if (debug) {
 			console.log("[UA_MANAGER] screen:", screenName);
@@ -53,9 +61,14 @@ let UAManager = {
 		this.visitor.screenview(screenName, pkg.productName).send();
 	},
 
-	event: function(category, action, label, value) {
+	event: function (category, action, label, value) {
 		if (debug) {
-			console.log("[UA_MANAGER] event:", Array.from(arguments).filter(e => !!e).join(", "));
+			console.log(
+				"[UA_MANAGER] event:",
+				Array.from(arguments)
+					.filter((e) => !!e)
+					.join(", ")
+			);
 			return;
 		}
 
@@ -63,34 +76,43 @@ let UAManager = {
 		this.visitor.event(category, action, label, value).send();
 	},
 
-	install: function() {
+	install: function () {
 		this.event("Installer", "Update Completed", pkg.version);
 	},
 
-	edit: function(action, label) {
+	edit: function (action, label) {
 		this.event("Edit Actions", action, label);
 	},
 
-	export: function(type) {
+	export: function (type) {
 		this.event("Export Actions", "Export as " + type, "Export to HDD");
 	},
 
-	settings: function(action, label) {
+	settings: function (action, label) {
 		this.event("Setting Changes", action, label);
 	},
 
-	hardware: function(action, label, value) {
+	hardware: function (action, label, value) {
 		if (action == "Set Orientation") {
-			let orientations = ["Portrait", "Landscape Reverse", "Portrait Reverse", "Landscape"];
+			let orientations = [
+				"Portrait",
+				"Landscape Reverse",
+				"Portrait Reverse",
+				"Landscape",
+			];
 			label = orientations[label];
 		}
 
 		this.event("Hardware Interactions", action, label, value);
 	},
 
-	cloud: function(action, label, value) {
+	cloud: function (action, label, value) {
 		this.event("Cloud Actions", action, label, value);
-	}
+	},
 };
+
+Object.getOwnPropertyNames(UAManager).forEach((name) => {
+	UAManager[name] = () => {};
+});
 
 export default UAManager;
